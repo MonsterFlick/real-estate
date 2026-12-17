@@ -277,18 +277,18 @@ export function AgentsSection({ onBookConsultation }: AgentsSectionProps) {
       {/* Advisory Team — Scroll-Driven Stacking Cards */}
       <section
         id="agents-section"
-        className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 border-t border-[#E8E4DE]"
+        className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-10 pb-8 border-t border-[#E8E4DE]"
       >
         <div className="max-w-[1680px] mx-auto">
-          {/* Single-Stage Sticky Wrapper vertically centered in viewport */}
-          <div ref={stackContainerRef} className="relative h-[190vh]">
-            <div className="sticky top-0 min-h-[100svh] flex flex-col justify-center py-10">
+          {/* Compact Sticky Stage so full Advisory Team + Footer fit together at bottom */}
+          <div ref={stackContainerRef} className="relative h-[175vh]">
+            <div className="sticky top-8 sm:top-12 py-4">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8"
+                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6"
               >
                 <div>
                   <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#78736D]">
