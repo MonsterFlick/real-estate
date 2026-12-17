@@ -279,12 +279,12 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
       {/* Advisory Team — Scroll-Driven Stacking Cards */}
       <section
         id="agents-section"
-        className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-10 pb-8 border-t border-[#E8E4DE]"
+        className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-10 pb-0 border-t border-[#E8E4DE]"
       >
         <div className="max-w-[1680px] mx-auto">
-          {/* Compact Sticky Stage so full Advisory Team + Footer fit together at bottom */}
-          <div ref={stackContainerRef} className="relative h-[175vh]">
-            <div className="sticky top-8 sm:top-12 py-4">
+          {/* Compact Sticky Stage docked cleanly to bottom so zero empty space appears */}
+          <div ref={stackContainerRef} className="relative h-[165vh]">
+            <div className="sticky top-6 sm:top-10 pt-2 pb-0">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}

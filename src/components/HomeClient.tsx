@@ -121,7 +121,7 @@ export function HomeClient() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div id="top" className="min-h-screen w-full bg-[#FBF9F6] text-[#141311] pb-20 sm:pb-24">
+      <div id="top" className="min-h-screen w-full bg-[#FBF9F6] text-[#141311]">
         <Navbar
           activeTab={activeTab}
           onSelectTab={handleSelectTab}

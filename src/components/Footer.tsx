@@ -14,10 +14,10 @@ export function Footer({ onSelectTab, onBookConsultation, onScrollTop }: FooterP
   return (
     <footer
       id="contact-section"
-      className="w-full pt-8 pb-6 border-t border-[#E8E4DE]"
+      className="w-full pt-6 pb-20 border-t border-[#E8E4DE]"
     >
       <div className="w-full">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6">
           <div>
             <span className="inline-flex items-center gap-2 text-[20px] font-bold tracking-tight text-[#141311]">
               <span className="w-2.5 h-2.5 rounded-full bg-[#D96B27]" />
