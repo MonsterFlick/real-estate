@@ -282,9 +282,9 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
         className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-10 pb-0 border-t border-[#E8E4DE]"
       >
         <div className="max-w-[1680px] mx-auto">
-          {/* Compact Sticky Stage docked cleanly to bottom so zero empty space appears */}
-          <div ref={stackContainerRef} className="relative h-[165vh]">
-            <div className="sticky top-6 sm:top-10 pt-2 pb-0">
+          {/* Sticky Stage anchored to bottom so zero empty space ever appears after Footer */}
+          <div ref={stackContainerRef} className="relative h-[165vh] flex flex-col justify-end">
+            <div className="sticky bottom-0 pt-6">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
