@@ -282,15 +282,15 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
         className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-10 pb-0 border-t border-[#E8E4DE]"
       >
         <div className="max-w-[1680px] mx-auto">
-          {/* Sticky Stage anchored to bottom so zero empty space ever appears after Footer */}
-          <div ref={stackContainerRef} className="relative h-[165vh] flex flex-col justify-end">
-            <div className="sticky bottom-0 pt-6">
+          {/* Balanced Full-Viewport Sticky Stage: equal breathing room top, middle, and bottom */}
+          <div ref={stackContainerRef} className="relative h-[175vh]">
+            <div className="sticky top-0 min-h-[100svh] flex flex-col justify-between pt-10 sm:pt-14 pb-20">
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6"
+                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4"
               >
                 <div>
                   <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#78736D]">
@@ -307,7 +307,7 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
                 </p>
               </motion.div>
 
-              <div className="relative overflow-hidden">
+              <div className="relative overflow-hidden my-auto py-6">
                 {AGENTS.map((agent, idx) => (
                   <StackedAgentCard
                     key={agent.id}
@@ -320,7 +320,7 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
                 ))}
               </div>
 
-              {footer && <div className="mt-8">{footer}</div>}
+              {footer && <div>{footer}</div>}
             </div>
           </div>
         </div>
