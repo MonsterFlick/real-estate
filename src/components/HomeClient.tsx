@@ -152,14 +152,15 @@ export function HomeClient() {
 
           <AgentsSection
             onBookConsultation={(agent) => setAuthModalState({ open: true, agent })}
+            footer={
+              <Footer
+                onSelectTab={handleSelectTab}
+                onBookConsultation={() => setAuthModalState({ open: true })}
+                onScrollTop={() => scrollToElement(0)}
+              />
+            }
           />
         </main>
-
-        <Footer
-          onSelectTab={handleSelectTab}
-          onBookConsultation={() => setAuthModalState({ open: true })}
-          onScrollTop={() => scrollToElement(0)}
-        />
 
         <PropertyModal
           property={selectedProperty}

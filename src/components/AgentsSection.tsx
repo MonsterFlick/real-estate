@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useRef } from 'react';
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { ArrowUpRight, ShieldCheck, FileSearch, KeyRound } from 'lucide-react';
@@ -7,6 +8,7 @@ import { AGENTS, type AgentProfile } from '../data/realEstateData';
 
 interface AgentsSectionProps {
   onBookConsultation: (agentName?: string) => void;
+  footer?: ReactNode;
 }
 
 const STEPS = [
@@ -141,7 +143,7 @@ function StackedAgentCard({
   );
 }
 
-export function AgentsSection({ onBookConsultation }: AgentsSectionProps) {
+export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps) {
   const timelineRef = useRef<HTMLElement>(null);
   const stackContainerRef = useRef<HTMLDivElement>(null);
 
@@ -317,6 +319,8 @@ export function AgentsSection({ onBookConsultation }: AgentsSectionProps) {
                   />
                 ))}
               </div>
+
+              {footer && <div className="mt-8">{footer}</div>}
             </div>
           </div>
         </div>
