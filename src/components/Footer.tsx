@@ -12,8 +12,12 @@ interface FooterProps {
 
 export function Footer({ onSelectTab, onBookConsultation, onScrollTop }: FooterProps) {
   return (
-    <footer
+    <motion.footer
       id="contact-section"
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
       className="w-full pt-6 pb-2 border-t border-[#E8E4DE]"
     >
       <div className="w-full">
@@ -71,6 +75,6 @@ export function Footer({ onSelectTab, onBookConsultation, onScrollTop }: FooterP
           </div>
         </div>
       </div>
-    </footer>
+    </motion.footer>
   );
 }

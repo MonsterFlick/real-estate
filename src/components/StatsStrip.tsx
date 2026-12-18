@@ -44,12 +44,12 @@ export function StatsStrip() {
         {STATS.map((stat, idx) => (
           <motion.div
             key={stat.label}
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
+            initial={{ opacity: 0, y: 32, scale: 0.96 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.25 }}
             transition={{
-              duration: 0.5,
-              delay: idx * 0.06,
+              duration: 0.6,
+              delay: idx * 0.08,
               ease: [0.22, 1, 0.36, 1],
             }}
             className="flex flex-col justify-between border-l-2 border-[#E8E4DE] pl-5 sm:pl-6"

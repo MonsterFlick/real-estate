@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 
 interface BentoShowcaseProps {
@@ -35,11 +35,19 @@ export function BentoShowcase({ onExploreClick }: BentoShowcaseProps) {
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ['start end', 'end start'],
+    offset: ['start 90%', 'end start'],
   });
 
-  const photoScale = useTransform(scrollYProgress, [0, 0.55, 1], [1.1, 1.0, 1.04]);
-  const statBarY = useTransform(scrollYProgress, [0, 1], [28, -28]);
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 26,
+  });
+
+  const leftY = useTransform(smoothProgress, [0, 0.35], [48, 0]);
+  const leftOpacity = useTransform(smoothProgress, [0, 0.25], [0, 1]);
+  const photoScale = useTransform(smoothProgress, [0, 0.55, 1], [1.14, 1.0, 1.05]);
+  const photoY = useTransform(smoothProgress, [0, 0.4], [54, 0]);
+  const statBarY = useTransform(smoothProgress, [0, 1], [34, -24]);
 
   return (
     <section
@@ -47,14 +55,12 @@ export function BentoShowcase({ onExploreClick }: BentoShowcaseProps) {
       className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-16 sm:pt-24 pb-20 sm:pb-28"
     >
       <div className="max-w-[1680px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-        {/* Left 5 Columns: Original Editorial Manifesto & Interactive Pillars */}
-        <div className="lg:col-span-5 flex flex-col justify-between">
-          <motion.div
-            initial={{ opacity: 0, y: 22 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          >
+        {/* Left 5 Columns: Scroll-Linked Editorial Manifesto & Interactive Pillars */}
+        <motion.div
+          style={{ y: leftY, opacity: leftOpacity }}
+          className="lg:col-span-5 flex flex-col justify-between will-change-transform"
+        >
+          <div>
             <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#78736D]">
               <span className="w-2 h-2 rounded-full bg-[#D96B27]" />
               Design Standard
@@ -63,16 +69,20 @@ export function BentoShowcase({ onExploreClick }: BentoShowcaseProps) {
               <span className="font-bold">Vetted for light,</span>{' '}
               <span className="font-light text-[#78736D]">structure, and lasting value.</span>
             </h2>
-          </motion.div>
+          </div>
 
           {/* Interactive Pillar List */}
           <div className="mt-10 sm:mt-12 divide-y divide-[#E8E4DE] border-y border-[#E8E4DE]">
             {PILLARS.map((pillar, idx) => {
               const isSelected = activePillar === idx;
               return (
-                <button
+                <motion.button
                   key={pillar.id}
                   type="button"
+                  initial={{ opacity: 0, x: -18 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
                   onClick={() => setActivePillar(idx)}
                   className="w-full text-left py-5 sm:py-6 group cursor-pointer focus:outline-none"
                 >
@@ -113,7 +123,7 @@ export function BentoShowcase({ onExploreClick }: BentoShowcaseProps) {
                       {pillar.detail}
                     </p>
                   </motion.div>
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -132,17 +142,11 @@ export function BentoShowcase({ onExploreClick }: BentoShowcaseProps) {
               </span>
             </motion.button>
           </div>
-        </div>
+        </motion.div>
 
         {/* Right 7 Columns: Full-Height Architectural Frame + Floating Espresso Bar */}
-        <div className="lg:col-span-7 relative">
-          <motion.div
-            initial={{ opacity: 0, y: 28 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="relative rounded-[32px] sm:rounded-[40px] overflow-hidden smooth-corner aspect-[4/3.6] sm:aspect-[16/12] bg-[#141311] shadow-[0_28px_70px_-20px_rgba(20,19,17,0.24)]"
-          >
+        <motion.div style={{ y: photoY }} className="lg:col-span-7 relative will-change-transform">
+          <div className="relative rounded-[32px] sm:rounded-[40px] overflow-hidden smooth-corner aspect-[4/3.6] sm:aspect-[16/12] bg-[#141311] shadow-[0_28px_70px_-20px_rgba(20,19,17,0.24)]">
             <motion.img
               style={{ scale: photoScale }}
               src="/images/bento-house.jpg"
@@ -181,8 +185,8 @@ export function BentoShowcase({ onExploreClick }: BentoShowcaseProps) {
                 <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />
               </button>
             </motion.div>
-          </motion.div>
-        </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );

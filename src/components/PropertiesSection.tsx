@@ -43,10 +43,10 @@ export function PropertiesSection({
         {/* Header + Category Filter Pills */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 28 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           >
             <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#78736D]">
               <span className="w-2 h-2 rounded-full bg-[#D96B27]" />
@@ -128,13 +128,13 @@ export function PropertiesSection({
                   <motion.article
                     key={property.id}
                     layout
-                    initial={{ opacity: 0, y: 24 }}
-                    whileInView={{ opacity: 1, y: 0 }}
+                    initial={{ opacity: 0, y: 40, scale: 0.96 }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.96 }}
                     viewport={{ once: true, amount: 0.15 }}
                     transition={{
-                      duration: 0.5,
-                      delay: Math.min(index * 0.06, 0.24),
+                      duration: 0.6,
+                      delay: Math.min(index * 0.07, 0.28),
                       ease: [0.22, 1, 0.36, 1],
                     }}
                     className="group rounded-[28px] border border-[#E8E4DE] bg-white overflow-hidden smooth-corner hover:border-[#141311]/25 hover:shadow-[0_24px_50px_-20px_rgba(20,19,17,0.14)] transition-all duration-300 flex flex-col"
