@@ -44,9 +44,14 @@ export function Hero({
   const scrollCueOpacity = useTransform(smoothProgress, [0, 0.16], [1, 0]);
   const scrollCueY = useTransform(smoothProgress, [0, 0.16], [0, -18]);
 
-  // 3. Headline, Quick Search Dock, and Featured Card animate in smoothly with scroll
-  const headlineOpacity = useTransform(smoothProgress, [0.12, 0.44], [0, 1]);
-  const headlineY = useTransform(smoothProgress, [0.12, 0.44], [48, 0]);
+  // 3. Centered Apple-style cursive "kanso" brush-wipe reveal + dock/featured entrance on scroll
+  const kansoOpacity = useTransform(smoothProgress, [0.12, 0.36], [0, 1]);
+  const kansoScale = useTransform(smoothProgress, [0.12, 0.48], [0.9, 1]);
+  const kansoClip = useTransform(
+    smoothProgress,
+    [0.12, 0.48],
+    ['inset(0% 100% 0% 0%)', 'inset(0% 0% 0% 0%)'],
+  );
 
   const dockOpacity = useTransform(smoothProgress, [0.24, 0.58], [0, 1]);
   const dockY = useTransform(smoothProgress, [0.24, 0.58], [56, 0]);
@@ -97,24 +102,33 @@ export function Hero({
             </motion.div>
           </motion.div>
 
+          {/* Centered Apple-Style Cursive "kanso" revealed with brush-wipe on scroll */}
+          <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none px-4 pb-16">
+            <motion.div
+              style={{
+                opacity: kansoOpacity,
+                scale: kansoScale,
+                clipPath: kansoClip,
+              }}
+              className="will-change-transform select-none text-center"
+            >
+              <span
+                style={{ fontFamily: 'var(--font-script), cursive' }}
+                className="block text-white text-[96px] sm:text-[148px] lg:text-[196px] leading-none tracking-normal drop-shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
+              >
+                kanso
+              </span>
+            </motion.div>
+          </div>
+
           {/* Bottom Asymmetric Grid: Appears smoothly as user scrolls */}
           <div className="relative z-20 px-5 sm:px-10 lg:px-14 pb-20 sm:pb-24 pt-20 flex flex-col xl:flex-row xl:items-end justify-between gap-8">
-            {/* Left Column: Headline + Sleek Inline Quick Search Bar */}
+            {/* Left Column: Sleek Inline Quick Search Bar (headline removed from left) */}
             <div className="w-full max-w-[780px]">
-              <motion.h1
-                style={{ opacity: headlineOpacity, y: headlineY }}
-                className="text-white text-[40px] sm:text-[58px] lg:text-[72px] leading-[1.03] tracking-[-0.035em] will-change-transform"
-              >
-                <span className="font-bold">Quiet spaces,</span>
-                <br />
-                <span className="font-light text-white/90">crafted for </span>
-                <span className="font-bold text-[#E88446]">permanence.</span>
-              </motion.h1>
-
               {/* Sleek Inline Quick Search Capsule */}
               <motion.div
                 style={{ opacity: dockOpacity, y: dockY }}
-                className="mt-8 w-full will-change-transform"
+                className="w-full will-change-transform"
               >
                 <form
                   onSubmit={handleSubmit}

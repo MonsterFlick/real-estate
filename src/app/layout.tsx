@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, Inter } from 'next/font/google';
+import { Plus_Jakarta_Sans, Inter, Sacramento } from 'next/font/google';
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -14,6 +14,12 @@ const inter = Inter({
   weight: ['300', '400', '500', '600'],
 });
 
+const sacramento = Sacramento({
+  variable: '--font-script',
+  subsets: ['latin'],
+  weight: ['400'],
+});
+
 export const metadata: Metadata = {
   title: 'Kanso — Architectural Real Estate & Private Advisory',
   description:
@@ -26,7 +32,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${inter.variable} antialiased`}>
+    <html
+      lang="en"
+      className={`${plusJakarta.variable} ${inter.variable} ${sacramento.variable} antialiased`}
+    >
       <body className="bg-[#FBF9F6] text-[#141311] selection:bg-[#D96B27] selection:text-white overflow-x-hidden">
         {children}
       </body>

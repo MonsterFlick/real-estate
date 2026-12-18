@@ -13,20 +13,30 @@ interface MaskedLineProps {
 
 /**
  * Slides typography up cleanly from behind a baseline mask on scroll.
+ * Observes the outer un-transformed wrapper so IntersectionObserver always fires reliably.
  */
 export function MaskedLine({ children, delay = 0, className = '' }: MaskedLineProps) {
   return (
-    <span className={`block overflow-hidden ${className}`}>
+    <motion.span
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.15 }}
+      className={`block overflow-hidden ${className}`}
+    >
       <motion.span
-        initial={{ y: '115%', opacity: 0 }}
-        whileInView={{ y: '0%', opacity: 1 }}
-        viewport={{ once: true, amount: 0.35 }}
-        transition={{ duration: 0.85, delay, ease: EXPO_EASE }}
+        variants={{
+          hidden: { y: '110%', opacity: 0 },
+          visible: {
+            y: '0%',
+            opacity: 1,
+            transition: { duration: 0.85, delay, ease: EXPO_EASE },
+          },
+        }}
         className="block will-change-transform"
       >
         {children}
       </motion.span>
-    </span>
+    </motion.span>
   );
 }
 
@@ -43,7 +53,7 @@ export function HairlineRule({ delay = 0, className = '' }: HairlineRuleProps) {
     <motion.div
       initial={{ scaleX: 0 }}
       whileInView={{ scaleX: 1 }}
-      viewport={{ once: true, amount: 0.4 }}
+      viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.85, delay, ease: EXPO_EASE }}
       style={{ transformOrigin: 'left center' }}
       className={`h-px w-full bg-[#E8E4DE] will-change-transform ${className}`}

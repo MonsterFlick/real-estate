@@ -3,6 +3,7 @@
 @theme inline {
   --font-sans: var(--font-jakarta), var(--font-inter), system-ui, -apple-system, sans-serif;
   --font-body: var(--font-inter), var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-script: var(--font-script), cursive;
 
   --color-accent: #D96B27;
   --color-accent-hover: #C25A1A;
