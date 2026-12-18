@@ -40,7 +40,10 @@ function AnimatedCounter({ target, suffix }: { target: number; suffix: string })
 
 export function StatsStrip() {
   return (
-    <section className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-14 sm:py-18 border-y border-[#E8E4DE] bg-[#F7F5F2]">
+    <section
+      id="stats-section"
+      className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-14 sm:py-18 border-y border-[#E8E4DE] bg-[#F7F5F2]"
+    >
       <div className="max-w-[1680px] mx-auto grid grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12">
         {STATS.map((stat, idx) => (
           <motion.div

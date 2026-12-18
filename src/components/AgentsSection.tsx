@@ -163,6 +163,7 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
     <>
       {/* Elevated Curved Timeline — How It Works (No black box, rich card depth) */}
       <section
+        id="acquisition-flow"
         ref={timelineRef}
         className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-16 sm:py-24 border-t border-[#E8E4DE]"
       >
@@ -283,7 +284,7 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
       >
         <div className="max-w-[1680px] mx-auto">
           {/* Balanced Full-Viewport Sticky Stage: equal breathing room top, middle, and bottom */}
-          <div ref={stackContainerRef} className="relative h-[175vh]">
+          <div id="advisory-stack" ref={stackContainerRef} className="relative h-[175vh]">
             <div className="sticky top-0 min-h-[100svh] flex flex-col justify-between pt-10 sm:pt-14 pb-20">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>

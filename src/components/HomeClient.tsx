@@ -19,7 +19,14 @@ const DEFAULT_FILTERS: SearchFilters = {
   location: 'All',
 };
 
-export function HomeClient() {
+interface HomeClientProps {
+  autoRecord?: boolean;
+}
+
+const easeInOutCubic = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+export function HomeClient({ autoRecord = false }: HomeClientProps) {
   const lenisRef = useRef<Lenis | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('Buy');
   const [categoryFilter, setCategoryFilter] = useState<'All' | ListingCategory>('All');
@@ -32,7 +39,7 @@ export function HomeClient() {
 
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    if (prefersReduced && !autoRecord) return;
 
     const lenis = new Lenis({
       lerp: 0.085,
@@ -54,7 +61,128 @@ export function HomeClient() {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [autoRecord]);
+
+  // Choreographed auto-scroll sequence for /auto recording endpoint
+  useEffect(() => {
+    if (!autoRecord) return;
+
+    let cancelled = false;
+    let paused = false;
+    let runToken = 0;
+
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const started = performance.now();
+        const check = () => {
+          if (cancelled) {
+            resolve();
+            return;
+          }
+          if (!paused && performance.now() - started >= ms) {
+            resolve();
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      });
+
+    const waitWhilePaused = () =>
+      new Promise<void>((resolve) => {
+        const check = () => {
+          if (cancelled || !paused) {
+            resolve();
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      });
+
+    const getTop = (id: string) => {
+      const el = document.getElementById(id);
+      return el ? el.getBoundingClientRect().top + window.scrollY : 0;
+    };
+
+    const scrollStep = async (target: number, durationSec: number, token: number) => {
+      if (cancelled || token !== runToken) return;
+      await waitWhilePaused();
+      if (cancelled || token !== runToken) return;
+
+      const lenis = lenisRef.current;
+      if (lenis) {
+        lenis.scrollTo(target, {
+          duration: durationSec,
+          easing: easeInOutCubic,
+          lock: false,
+        });
+      } else {
+        window.scrollTo({ top: target, behavior: 'smooth' });
+      }
+      await sleep(durationSec * 1000);
+    };
+
+    const runSequence = async (token: number) => {
+      // Brief settle at initial zoomed-in hero ("Scroll to continue")
+      await sleep(1000);
+      if (cancelled || token !== runToken) return;
+
+      const vh = window.innerHeight;
+      const waypoints: Array<{ target: () => number; duration: number }> = [
+        { target: () => Math.round(vh * 0.92), duration: 2.1 }, // Hero settled (kanso + dock)
+        { target: () => getTop('design-standard'), duration: 1.8 }, // Design Standard + 01
+        { target: () => getTop('design-standard') + 380, duration: 1.4 }, // Pillars 02 / 03
+        { target: () => Math.max(0, getTop('stats-section') - 100), duration: 1.5 }, // Stats
+        { target: () => getTop('properties-section'), duration: 1.8 }, // Featured Residences
+        { target: () => getTop('acquisition-flow'), duration: 1.8 }, // Acquisition Flow
+        { target: () => getTop('advisory-stack'), duration: 1.5 }, // Advisory Card 1
+        { target: () => getTop('advisory-stack') + Math.round(vh * 0.34), duration: 1.4 }, // Card 2
+        {
+          target: () =>
+            Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
+          duration: 1.5,
+        }, // Card 3 + Footer
+      ];
+
+      for (const wp of waypoints) {
+        if (cancelled || token !== runToken) return;
+        await scrollStep(wp.target(), wp.duration, token);
+        if (cancelled || token !== runToken) return;
+        // Stop for 1 second on each section
+        await sleep(1000);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        paused = !paused;
+      } else if (e.key === 'r' || e.key === 'R') {
+        paused = false;
+        runToken += 1;
+        lenisRef.current?.scrollTo(0, { immediate: true });
+        void runSequence(runToken);
+      }
+    };
+
+    const stopOnUserScroll = () => {
+      cancelled = true;
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('wheel', stopOnUserScroll, { passive: true, once: true });
+    window.addEventListener('touchstart', stopOnUserScroll, { passive: true, once: true });
+
+    void runSequence(runToken);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('wheel', stopOnUserScroll);
+      window.removeEventListener('touchstart', stopOnUserScroll);
+    };
+  }, [autoRecord]);
 
   const scrollToElement = (selector: string | number) => {
     if (lenisRef.current) {

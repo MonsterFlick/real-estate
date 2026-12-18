@@ -75,6 +75,7 @@ export function BentoShowcase({ onExploreClick }: BentoShowcaseProps) {
 
   return (
     <section
+      id="design-standard"
       ref={sectionRef}
       className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-16 sm:pt-24 pb-20 sm:pb-28"
     >
