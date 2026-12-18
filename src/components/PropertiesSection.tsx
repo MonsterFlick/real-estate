@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUpRight, Heart, MapPin, BedDouble, Bath, Maximize2, RotateCcw } from 'lucide-react';
 import type { Property, ListingCategory } from '../data/realEstateData';
 import type { SearchFilters } from './Hero';
+import { EXPO_EASE, MaskedLine } from './MotionPrimitives';
 
 interface PropertiesSectionProps {
   properties: Property[];
@@ -42,21 +43,20 @@ export function PropertiesSection({
       <div className="max-w-[1680px] mx-auto">
         {/* Header + Category Filter Pills */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <motion.div
-            initial={{ opacity: 0, y: 28 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#78736D]">
-              <span className="w-2 h-2 rounded-full bg-[#D96B27]" />
-              Curated Portfolio
-            </span>
+          <div>
+            <MaskedLine delay={0.04}>
+              <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#78736D]">
+                <span className="w-2 h-2 rounded-full bg-[#D96B27]" />
+                Curated Portfolio
+              </span>
+            </MaskedLine>
             <h2 className="mt-2.5 text-[32px] sm:text-[44px] leading-[1.1] tracking-[-0.03em] text-[#141311]">
-              <span className="font-bold">Featured</span>{' '}
-              <span className="font-light text-[#78736D]">Residences</span>
+              <MaskedLine delay={0.12}>
+                <span className="font-bold">Featured</span>{' '}
+                <span className="font-light text-[#78736D]">Residences</span>
+              </MaskedLine>
             </h2>
-          </motion.div>
+          </div>
 
           <div className="flex flex-wrap items-center gap-3">
             {hasActiveSearch && (
@@ -128,14 +128,14 @@ export function PropertiesSection({
                   <motion.article
                     key={property.id}
                     layout
-                    initial={{ opacity: 0, y: 40, scale: 0.96 }}
+                    initial={{ opacity: 0, y: 52, scale: 0.95 }}
                     whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.96 }}
-                    viewport={{ once: true, amount: 0.15 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    viewport={{ once: true, amount: 0.12 }}
                     transition={{
-                      duration: 0.6,
-                      delay: Math.min(index * 0.07, 0.28),
-                      ease: [0.22, 1, 0.36, 1],
+                      duration: 0.8,
+                      delay: Math.min(index * 0.09, 0.36),
+                      ease: EXPO_EASE,
                     }}
                     className="group rounded-[28px] border border-[#E8E4DE] bg-white overflow-hidden smooth-corner hover:border-[#141311]/25 hover:shadow-[0_24px_50px_-20px_rgba(20,19,17,0.14)] transition-all duration-300 flex flex-col"
                   >

@@ -3,16 +3,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { STATS } from '../data/realEstateData';
+import { EXPO_EASE, MaskedLine } from './MotionPrimitives';
 
 function AnimatedCounter({ target, suffix }: { target: number; suffix: string }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(ref, { once: true, amount: 0.5 });
+  const isInView = useInView(ref, { once: true, amount: 0.4 });
   const [count, setCount] = useState(0);
 
   useEffect(() => {
     if (!isInView) return;
     let frameId = 0;
-    const duration = 900;
+    const duration = 1050;
     const start = performance.now();
 
     const tick = (now: number) => {
@@ -39,30 +40,43 @@ function AnimatedCounter({ target, suffix }: { target: number; suffix: string })
 
 export function StatsStrip() {
   return (
-    <section className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-12 sm:py-16 border-y border-[#E8E4DE] bg-[#F7F5F2]">
+    <section className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-14 sm:py-18 border-y border-[#E8E4DE] bg-[#F7F5F2]">
       <div className="max-w-[1680px] mx-auto grid grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12">
         {STATS.map((stat, idx) => (
           <motion.div
             key={stat.label}
-            initial={{ opacity: 0, y: 32, scale: 0.96 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            initial={{ opacity: 0, y: 28 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{
-              duration: 0.6,
-              delay: idx * 0.08,
-              ease: [0.22, 1, 0.36, 1],
+              duration: 0.75,
+              delay: idx * 0.1,
+              ease: EXPO_EASE,
             }}
-            className="flex flex-col justify-between border-l-2 border-[#E8E4DE] pl-5 sm:pl-6"
+            className="relative flex flex-col justify-between pl-5 sm:pl-6"
           >
+            {/* Animated Vertical Hairline */}
+            <motion.span
+              initial={{ scaleY: 0 }}
+              whileInView={{ scaleY: 1 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.8, delay: idx * 0.1, ease: EXPO_EASE }}
+              style={{ transformOrigin: 'top center' }}
+              className="absolute left-0 top-0 bottom-0 w-[2px] bg-[#E8E4DE] will-change-transform"
+            />
+
             <div className="inline-flex items-baseline gap-1">
               <span className="text-[44px] sm:text-[56px] xl:text-[64px] font-bold tracking-[-0.04em] leading-none text-[#141311]">
                 <AnimatedCounter target={stat.value} suffix={stat.suffix} />
               </span>
               <span className="text-[24px] sm:text-[28px] font-bold text-[#D96B27]">+</span>
             </div>
-            <p className="mt-2.5 text-[13.5px] sm:text-[14.5px] font-medium text-[#78736D]">
-              {stat.label}
-            </p>
+
+            <MaskedLine delay={0.14 + idx * 0.08} className="mt-2.5">
+              <p className="text-[13.5px] sm:text-[14.5px] font-medium text-[#78736D]">
+                {stat.label}
+              </p>
+            </MaskedLine>
           </motion.div>
         ))}
       </div>

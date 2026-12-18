@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import type { NavTab } from './Navbar';
+import { MaskedLine } from './MotionPrimitives';
 
 interface FooterProps {
   onSelectTab: (tab: NavTab) => void;
@@ -23,13 +24,17 @@ export function Footer({ onSelectTab, onBookConsultation, onScrollTop }: FooterP
       <div className="w-full">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6">
           <div>
-            <span className="inline-flex items-center gap-2 text-[20px] font-bold tracking-tight text-[#141311]">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#D96B27]" />
-              Kanso
-            </span>
+            <MaskedLine delay={0.04}>
+              <span className="inline-flex items-center gap-2 text-[20px] font-bold tracking-tight text-[#141311]">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#D96B27]" />
+                Kanso
+              </span>
+            </MaskedLine>
             <h2 className="mt-3 text-[30px] sm:text-[40px] leading-[1.12] tracking-[-0.03em] text-[#141311] max-w-lg">
-              <span className="font-bold">Ready to tour</span>{' '}
-              <span className="font-light text-[#78736D]">your next residence in private?</span>
+              <MaskedLine delay={0.12}>
+                <span className="font-bold">Ready to tour</span>{' '}
+                <span className="font-light text-[#78736D]">your next residence in private?</span>
+              </MaskedLine>
             </h2>
           </div>
 

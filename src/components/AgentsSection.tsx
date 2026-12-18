@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { ArrowUpRight, ShieldCheck, FileSearch, KeyRound } from 'lucide-react';
 import { AGENTS, type AgentProfile } from '../data/realEstateData';
+import { EXPO_EASE, MaskedLine } from './MotionPrimitives';
 
 interface AgentsSectionProps {
   onBookConsultation: (agentName?: string) => void;
@@ -167,21 +168,20 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
       >
         <div className="max-w-[1680px] mx-auto">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12 lg:mb-14">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#78736D]">
-                <span className="w-2 h-2 rounded-full bg-[#D96B27]" />
-                Acquisition Flow
-              </span>
+            <div>
+              <MaskedLine delay={0.04}>
+                <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#78736D]">
+                  <span className="w-2 h-2 rounded-full bg-[#D96B27]" />
+                  Acquisition Flow
+                </span>
+              </MaskedLine>
               <h2 className="mt-2.5 text-[32px] sm:text-[44px] leading-[1.1] tracking-[-0.03em] text-[#141311]">
-                <span className="font-bold">From first viewing</span>{' '}
-                <span className="font-light text-[#78736D]">to private closing</span>
+                <MaskedLine delay={0.12}>
+                  <span className="font-bold">From first viewing</span>{' '}
+                  <span className="font-light text-[#78736D]">to private closing</span>
+                </MaskedLine>
               </h2>
-            </motion.div>
+            </div>
 
             <motion.button
               type="button"
@@ -241,13 +241,13 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
                 return (
                   <motion.div
                     key={step.number}
-                    initial={{ opacity: 0, y: 24 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
+                    initial={{ opacity: 0, y: 48, scale: 0.95 }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                    viewport={{ once: true, amount: 0.2 }}
                     transition={{
-                      duration: 0.55,
-                      delay: idx * 0.1,
-                      ease: [0.22, 1, 0.36, 1],
+                      duration: 0.8,
+                      delay: idx * 0.12,
+                      ease: EXPO_EASE,
                     }}
                     className={`rounded-[28px] bg-white border border-[#E8E4DE] p-7 sm:p-8 smooth-corner shadow-[0_22px_50px_-18px_rgba(20,19,17,0.1)] hover:shadow-[0_28px_60px_-18px_rgba(20,19,17,0.16)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between ${verticalOffset}`}
                   >
@@ -285,27 +285,25 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
           {/* Balanced Full-Viewport Sticky Stage: equal breathing room top, middle, and bottom */}
           <div ref={stackContainerRef} className="relative h-[175vh]">
             <div className="sticky top-0 min-h-[100svh] flex flex-col justify-between pt-10 sm:pt-14 pb-20">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4"
-              >
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                  <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#78736D]">
-                    <span className="w-2 h-2 rounded-full bg-[#D96B27]" />
-                    Advisory Team
-                  </span>
+                  <MaskedLine delay={0.04}>
+                    <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#78736D]">
+                      <span className="w-2 h-2 rounded-full bg-[#D96B27]" />
+                      Advisory Team
+                    </span>
+                  </MaskedLine>
                   <h2 className="mt-2 text-[30px] sm:text-[42px] leading-[1.1] tracking-[-0.03em] text-[#141311]">
-                    <span className="font-bold">Principal</span>{' '}
-                    <span className="font-light text-[#78736D]">advisors</span>
+                    <MaskedLine delay={0.12}>
+                      <span className="font-bold">Principal</span>{' '}
+                      <span className="font-light text-[#78736D]">advisors</span>
+                    </MaskedLine>
                   </h2>
                 </div>
                 <p className="text-[14px] text-[#78736D] max-w-sm">
                   Scroll through our managing partners—each specializing in distinct architectural markets.
                 </p>
-              </motion.div>
+              </div>
 
               <div className="relative overflow-hidden my-auto py-6">
                 {AGENTS.map((agent, idx) => (
