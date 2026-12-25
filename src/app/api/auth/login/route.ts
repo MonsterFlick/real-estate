@@ -2,12 +2,20 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { CRM_COOKIE_NAME } from '../../../../lib/crmAuth';
 
+const FALLBACK_SUPABASE_URL = 'https://nmkjkfchnotlhtkbbhep.supabase.co';
+const FALLBACK_SUPABASE_PUBLISHABLE_KEY =
+  'sb_publishable_QFFj5CEpYa-RW3p1oxfnUA_ytiCTBMS';
+
 export async function POST(request: Request) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const url =
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    FALLBACK_SUPABASE_URL;
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     process.env.SUPABASE_PUBLISHABLE_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY;
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    FALLBACK_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !key) {
     return NextResponse.json(
