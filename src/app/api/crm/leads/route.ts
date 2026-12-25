@@ -1,14 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, connection } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
 
 export async function GET() {
+  await connection();
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return NextResponse.json({
       configured: false,
       leads: [],
       message:
-        'Supabase env vars missing. Add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to .env.local.',
+        'Supabase env vars missing. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to .env.local.',
     });
   }
 

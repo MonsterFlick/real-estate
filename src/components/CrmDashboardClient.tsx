@@ -234,7 +234,7 @@ export function CrmDashboardClient() {
                 </h2>
                 <p className="text-[13.5px] text-[#5C5751] mt-1">
                   Run <code className="font-mono bg-white px-1.5 py-0.5 rounded">supabase/schema.sql</code> in your Supabase SQL Editor and add{' '}
-                  <code className="font-mono bg-white px-1.5 py-0.5 rounded">NEXT_PUBLIC_SUPABASE_URL</code> +{' '}
+                  <code className="font-mono bg-white px-1.5 py-0.5 rounded">SUPABASE_URL</code> +{' '}
                   <code className="font-mono bg-white px-1.5 py-0.5 rounded">SUPABASE_SERVICE_ROLE_KEY</code> to{' '}
                   <code className="font-mono bg-white px-1.5 py-0.5 rounded">.env.local</code>.
                 </p>

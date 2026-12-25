@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          'Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to .env.local.',
+          'Supabase is not configured. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to .env.local.',
       },
       { status: 503 },
     );
@@ -77,7 +77,6 @@ export async function POST(request: Request) {
 
     const origin =
       process.env.SITE_URL ||
-      process.env.NEXT_PUBLIC_SITE_URL ||
       request.headers.get('origin') ||
       'http://localhost:3000';
     const trackingUrl = `${origin.replace(/\/$/, '')}/p/${token}`;
