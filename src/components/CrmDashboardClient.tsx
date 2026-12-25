@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { AGENTS, PROPERTIES } from '../data/realEstateData';
 import { LEAD_STATUS_OPTIONS, type LeadStatus } from '../lib/scoring';
+import { CustomSelect } from './CustomSelect';
 
 interface ShareRecord {
   id: string;
@@ -152,15 +153,22 @@ export function CrmDashboardClient() {
     }
   }, []);
 
-  // Initial load + Live 5-second background polling
+  // Initial load + Smart adaptive sync (refetch on tab focus + 15s when visible)
   useEffect(() => {
     void loadLeads(false);
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void loadLeads(true);
       }
-    }, 5000);
-    return () => window.clearInterval(interval);
+    }, 15000);
+    const handleFocus = () => void loadLeads(true);
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleFocus);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleFocus);
+    };
   }, [loadLeads]);
 
   const filteredLeads = useMemo(() => {
@@ -503,31 +511,33 @@ export function CrmDashboardClient() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="Filter by date"
+                <CustomSelect
+                  ariaLabel="Filter by date"
                   value={dateFilter}
-                  onChange={(e) => setDateFilter(e.target.value as typeof dateFilter)}
-                  className="rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2 text-[13px] font-medium cursor-pointer"
-                >
-                  <option value="all">All Dates</option>
-                  <option value="today">Active Today</option>
-                  <option value="7d">Last 7 Days</option>
-                  <option value="30d">Last 30 Days</option>
-                </select>
+                  className="w-40"
+                  onChange={(val) => setDateFilter(val as typeof dateFilter)}
+                  options={[
+                    { value: 'all', label: 'All Dates' },
+                    { value: 'today', label: 'Active Today' },
+                    { value: '7d', label: 'Last 7 Days' },
+                    { value: '30d', label: 'Last 30 Days' },
+                  ]}
+                />
 
-                <select
-                  aria-label="Filter by status"
+                <CustomSelect
+                  ariaLabel="Filter by status"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-                  className="rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2 text-[13px] font-medium cursor-pointer"
-                >
-                  <option value="all">All Statuses</option>
-                  {LEAD_STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  className="w-48"
+                  menuAlign="right"
+                  onChange={(val) => setStatusFilter(val as typeof statusFilter)}
+                  options={[
+                    { value: 'all', label: 'All Statuses' },
+                    ...LEAD_STATUS_OPTIONS.map((opt) => ({
+                      value: opt.value,
+                      label: opt.label,
+                    })),
+                  ]}
+                />
               </div>
             </div>
 
@@ -646,19 +656,17 @@ export function CrmDashboardClient() {
                           <label className="block text-[11.5px] font-semibold text-[#78736D] mb-1">
                             Status
                           </label>
-                          <select
+                          <CustomSelect
+                            ariaLabel="Lead status"
                             value={selectedLead.status || 'new'}
-                            onChange={(e) =>
-                              void handleUpdateLead({ status: e.target.value as LeadStatus })
+                            onChange={(val) =>
+                              void handleUpdateLead({ status: val as LeadStatus })
                             }
-                            className="w-full rounded-full border border-[#E8E4DE] bg-white px-3.5 py-2 text-[13px] font-medium"
-                          >
-                            {LEAD_STATUS_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
+                            options={LEAD_STATUS_OPTIONS.map((opt) => ({
+                              value: opt.value,
+                              label: opt.label,
+                            }))}
+                          />
                         </div>
 
                         <div>
@@ -1033,18 +1041,16 @@ export function CrmDashboardClient() {
                     Customer Mobile Number *
                   </label>
                   <div className="flex gap-2">
-                    <select
-                      aria-label="Country code"
+                    <CustomSelect
+                      ariaLabel="Country code"
                       value={countryCode}
-                      onChange={(e) => setCountryCode(e.target.value)}
-                      className="w-24 shrink-0 rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-3 py-2.5 text-[13.5px] font-semibold"
-                    >
-                      {COUNTRY_CODES.map((code) => (
-                        <option key={code} value={code}>
-                          {code}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setCountryCode}
+                      className="w-28 shrink-0"
+                      options={COUNTRY_CODES.map((code) => ({
+                        value: code,
+                        label: code,
+                      }))}
+                    />
                     <input
                       type="tel"
                       required
@@ -1073,17 +1079,16 @@ export function CrmDashboardClient() {
                   <label className="block text-[12.5px] font-semibold mb-1.5">
                     Property
                   </label>
-                  <select
+                  <CustomSelect
+                    ariaLabel="Property"
                     value={propertyId}
-                    onChange={(e) => setPropertyId(e.target.value)}
-                    className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2.5 text-[14px]"
-                  >
-                    {PROPERTIES.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title} ({p.price})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setPropertyId}
+                    options={PROPERTIES.map((p) => ({
+                      value: p.id,
+                      label: p.title,
+                      sublabel: `${p.price} · ${p.location}`,
+                    }))}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -1091,17 +1096,16 @@ export function CrmDashboardClient() {
                     <label className="block text-[12.5px] font-semibold mb-1.5">
                       Sharing Advisor
                     </label>
-                    <select
+                    <CustomSelect
+                      ariaLabel="Sharing advisor"
                       value={agentId}
-                      onChange={(e) => setAgentId(e.target.value)}
-                      className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2.5 text-[14px]"
-                    >
-                      {AGENTS.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setAgentId}
+                      options={AGENTS.map((a) => ({
+                        value: a.id,
+                        label: a.name,
+                        sublabel: a.region,
+                      }))}
+                    />
                   </div>
 
                   <div>

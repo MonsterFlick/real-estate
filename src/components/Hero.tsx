@@ -3,8 +3,9 @@
 import { useRef } from 'react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
-import { Search, ChevronDown, ArrowUpRight, ArrowDown } from 'lucide-react';
+import { Search, ArrowUpRight, ArrowDown } from 'lucide-react';
 import type { NavTab } from './Navbar';
+import { CustomSelect } from './CustomSelect';
 
 export interface SearchFilters {
   type: string;
@@ -142,21 +143,19 @@ export function Hero({
                     >
                       Residence
                     </label>
-                    <div className="relative flex items-center">
-                      <select
-                        id="filter-type"
-                        value={filters.type}
-                        onChange={(e) => onChangeFilters({ ...filters, type: e.target.value })}
-                        className="w-full appearance-none bg-transparent text-white text-[14px] font-medium pr-6 focus:outline-none cursor-pointer [&>option]:bg-[#141311] [&>option]:text-white"
-                      >
-                        <option value="All">All Styles</option>
-                        <option value="Villa">Coastal Villa</option>
-                        <option value="Modern House">Modern House</option>
-                        <option value="Penthouse">Penthouse</option>
-                        <option value="Waterfront">Waterfront</option>
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-white/60 absolute right-0 pointer-events-none" />
-                    </div>
+                    <CustomSelect
+                      id="filter-type"
+                      variant="bare-dark"
+                      value={filters.type}
+                      onChange={(val) => onChangeFilters({ ...filters, type: val })}
+                      options={[
+                        { value: 'All', label: 'All Styles' },
+                        { value: 'Villa', label: 'Coastal Villa' },
+                        { value: 'Modern House', label: 'Modern House' },
+                        { value: 'Penthouse', label: 'Penthouse' },
+                        { value: 'Waterfront', label: 'Waterfront' },
+                      ]}
+                    />
                   </div>
 
                   {/* Budget */}
@@ -167,20 +166,18 @@ export function Hero({
                     >
                       Price Range
                     </label>
-                    <div className="relative flex items-center">
-                      <select
-                        id="filter-price"
-                        value={filters.priceRange}
-                        onChange={(e) => onChangeFilters({ ...filters, priceRange: e.target.value })}
-                        className="w-full appearance-none bg-transparent text-white text-[14px] font-medium pr-6 focus:outline-none cursor-pointer [&>option]:bg-[#141311] [&>option]:text-white"
-                      >
-                        <option value="All">Any Budget</option>
-                        <option value="Under10Cr">Under ₹10 Cr / Lease</option>
-                        <option value="10CrTo15Cr">₹10 Cr – ₹15 Cr</option>
-                        <option value="Over15Cr">₹15 Cr+</option>
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-white/60 absolute right-0 pointer-events-none" />
-                    </div>
+                    <CustomSelect
+                      id="filter-price"
+                      variant="bare-dark"
+                      value={filters.priceRange}
+                      onChange={(val) => onChangeFilters({ ...filters, priceRange: val })}
+                      options={[
+                        { value: 'All', label: 'Any Budget' },
+                        { value: 'Under10Cr', label: 'Under ₹10 Cr / Lease' },
+                        { value: '10CrTo15Cr', label: '₹10 Cr – ₹15 Cr' },
+                        { value: 'Over15Cr', label: '₹15 Cr+' },
+                      ]}
+                    />
                   </div>
 
                   {/* Location */}
@@ -191,23 +188,22 @@ export function Hero({
                     >
                       Market
                     </label>
-                    <div className="relative flex items-center">
-                      <select
-                        id="filter-location"
-                        value={filters.location}
-                        onChange={(e) => onChangeFilters({ ...filters, location: e.target.value })}
-                        className="w-full appearance-none bg-transparent text-white text-[14px] font-medium pr-6 focus:outline-none cursor-pointer [&>option]:bg-[#141311] [&>option]:text-white"
-                      >
-                        <option value="All">All Markets</option>
-                        <option value="Alibaug">Alibaug, MH</option>
-                        <option value="Lonavala">Lonavala, MH</option>
-                        <option value="Hyderabad">Hyderabad, TS</option>
-                        <option value="Goa">Assagao, Goa</option>
-                        <option value="Mumbai">Worli, Mumbai</option>
-                        <option value="Chennai">ECR, Chennai</option>
-                      </select>
-                      <ChevronDown className="w-4 h-4 text-white/60 absolute right-0 pointer-events-none" />
-                    </div>
+                    <CustomSelect
+                      id="filter-location"
+                      variant="bare-dark"
+                      menuAlign="right"
+                      value={filters.location}
+                      onChange={(val) => onChangeFilters({ ...filters, location: val })}
+                      options={[
+                        { value: 'All', label: 'All Markets' },
+                        { value: 'Alibaug', label: 'Alibaug, MH' },
+                        { value: 'Lonavala', label: 'Lonavala, MH' },
+                        { value: 'Hyderabad', label: 'Hyderabad, TS' },
+                        { value: 'Goa', label: 'Assagao, Goa' },
+                        { value: 'Mumbai', label: 'Worli, Mumbai' },
+                        { value: 'Chennai', label: 'ECR, Chennai' },
+                      ]}
+                    />
                   </div>
 
                   {/* Proportional Pill Search CTA */}

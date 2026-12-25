@@ -25,6 +25,7 @@ import {
 import { PROPERTIES, type Property } from '../data/realEstateData';
 import { trackPropertyEvent } from '../lib/tracker';
 import { formatWhatsAppShareText } from '../lib/scoring';
+import { CustomSelect } from './CustomSelect';
 
 interface PropertyDetailClientProps {
   property: Property;
@@ -605,25 +606,26 @@ export function PropertyDetailClient({
                   <div className="rounded-[26px] border border-[#E8E4DE] bg-white p-6 sm:p-8">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                       <h2 className="text-[20px] font-bold text-[#141311]">Side-by-Side Comparison</h2>
-                      <select
+                      <CustomSelect
+                        ariaLabel="Select property to compare"
                         value={compareId}
-                        onChange={(e) => {
-                          setCompareId(e.target.value);
+                        menuAlign="right"
+                        className="sm:w-64"
+                        onChange={(val) => {
+                          setCompareId(val);
                           void trackPropertyEvent({
                             token: trackingToken,
                             propertyId: property.id,
                             eventType: 'property_compared',
-                            metadata: { comparedWith: e.target.value },
+                            metadata: { comparedWith: val },
                           });
                         }}
-                        className="rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2 text-[13.5px] font-medium"
-                      >
-                        {PROPERTIES.filter((p) => p.id !== property.id).map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.title}
-                          </option>
-                        ))}
-                      </select>
+                        options={PROPERTIES.filter((p) => p.id !== property.id).map((p) => ({
+                          value: p.id,
+                          label: p.title,
+                          sublabel: `${p.price} · ${p.location}`,
+                        }))}
+                      />
                     </div>
 
                     <div className="grid grid-cols-3 gap-4 text-[13.5px] border-t border-[#E8E4DE] pt-4 tabular-nums">
@@ -749,18 +751,19 @@ export function PropertyDetailClient({
                           WhatsApp / Mobile number *
                         </label>
                         <div className="flex gap-2">
-                          <select
-                            aria-label="Country code"
+                          <CustomSelect
+                            ariaLabel="Country code"
                             value={countryCode}
-                            onChange={(e) => setCountryCode(e.target.value)}
-                            className="w-24 shrink-0 rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-3 py-2.5 text-[13.5px] font-medium text-[#141311] focus:outline-none focus:border-[#141311]"
-                          >
-                            <option value="+91">+91</option>
-                            <option value="+971">+971</option>
-                            <option value="+1">+1</option>
-                            <option value="+44">+44</option>
-                            <option value="+65">+65</option>
-                          </select>
+                            onChange={setCountryCode}
+                            className="w-28 shrink-0"
+                            options={[
+                              { value: '+91', label: '+91' },
+                              { value: '+971', label: '+971' },
+                              { value: '+1', label: '+1' },
+                              { value: '+44', label: '+44' },
+                              { value: '+65', label: '+65' },
+                            ]}
+                          />
                           <input
                             id="tour-phone"
                             type="tel"
