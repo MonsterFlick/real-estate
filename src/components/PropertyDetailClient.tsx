@@ -18,7 +18,6 @@ import {
   Download,
   Calculator,
   Layers,
-  MessageCircle,
   GitCompare,
   Share2,
 } from 'lucide-react';
@@ -26,6 +25,7 @@ import { PROPERTIES, type Property } from '../data/realEstateData';
 import { trackPropertyEvent } from '../lib/tracker';
 import { formatWhatsAppShareText } from '../lib/scoring';
 import { CustomSelect } from './CustomSelect';
+import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface PropertyDetailClientProps {
   property: Property;
@@ -856,7 +856,7 @@ export function PropertyDetailClient({
                         onClick={handleWhatsAppContact}
                         className="w-full py-3.5 rounded-full bg-[#141311] hover:bg-[#26231F] text-white font-semibold text-[14.5px] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                       >
-                        <MessageCircle className="w-4 h-4 text-[#E88446]" />
+                        <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
                         Message {agentName.split(' ')[0]} on WhatsApp
                       </motion.button>
                     </div>

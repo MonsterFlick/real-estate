@@ -137,7 +137,7 @@ export function PropertiesSection({
                       delay: Math.min(index * 0.09, 0.36),
                       ease: EXPO_EASE,
                     }}
-                    className="group rounded-[28px] border border-[#E8E4DE] bg-white overflow-hidden smooth-corner hover:border-[#141311]/25 hover:shadow-[0_24px_50px_-20px_rgba(20,19,17,0.14)] transition-all duration-300 flex flex-col"
+                    className="group h-full rounded-[28px] border border-[#E8E4DE] bg-white overflow-hidden smooth-corner hover:border-[#141311]/25 hover:shadow-[0_24px_50px_-20px_rgba(20,19,17,0.14)] transition-all duration-300 flex flex-col"
                   >
                     {/* Image Container */}
                     <div className="relative aspect-[4/3] overflow-hidden bg-[#141311]">
@@ -182,12 +182,13 @@ export function PropertiesSection({
                     </div>
 
                     {/* Card Body */}
-                    <div className="p-6 flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-start justify-between gap-3">
+                    <div className="p-6 flex-1 flex flex-col">
+                      <div className="min-w-0">
+                        <div className="flex items-center justify-between gap-3">
                           <Link
                             href={`/properties/${property.id}`}
-                            className="text-[19px] font-bold tracking-[-0.015em] text-[#141311] hover:text-[#D96B27] leading-snug transition-colors"
+                            title={property.title}
+                            className="flex-1 min-w-0 truncate text-[19px] font-bold tracking-[-0.015em] text-[#141311] hover:text-[#D96B27] leading-snug transition-colors"
                           >
                             {property.title}
                           </Link>
@@ -200,14 +201,15 @@ export function PropertiesSection({
                           </Link>
                         </div>
 
-                        <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13.5px] text-[#78736D]">
-                          <MapPin className="w-3.5 h-3.5 text-[#141311]" />
-                          {property.location}
+                        <p className="mt-1.5 flex items-center gap-1.5 text-[13.5px] text-[#78736D] truncate">
+                          <MapPin className="w-3.5 h-3.5 shrink-0 text-[#141311]" />
+                          <span className="truncate">{property.location}</span>
                         </p>
                       </div>
 
                       {/* Specs Row */}
-                      <div className="mt-5 pt-4 border-t border-[#E8E4DE] flex items-center justify-between text-[13px] text-[#66615B] tabular-nums">
+                      <div className="mt-auto pt-5">
+                        <div className="pt-4 border-t border-[#E8E4DE] flex items-center justify-between text-[13px] text-[#66615B] tabular-nums">
                         <span className="inline-flex items-center gap-1.5">
                           <BedDouble className="w-3.5 h-3.5 text-[#141311]" />
                           {property.beds} Beds
@@ -220,6 +222,7 @@ export function PropertiesSection({
                           <Maximize2 className="w-3.5 h-3.5 text-[#141311]" />
                           {property.sqft.toLocaleString()} sq ft
                         </span>
+                        </div>
                       </div>
                     </div>
                   </motion.article>

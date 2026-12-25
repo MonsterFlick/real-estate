@@ -8,8 +8,7 @@ import {
   Check,
   Copy,
   ExternalLink,
-  Flame,
-  MessageCircle,
+  Pencil,
   RefreshCw,
   RotateCcw,
   Save,
@@ -21,9 +20,10 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { AGENTS, PROPERTIES } from '../data/realEstateData';
+import { AGENTS, PROPERTIES, type Property } from '../data/realEstateData';
 import { LEAD_STATUS_OPTIONS, type LeadStatus } from '../lib/scoring';
 import { CustomSelect } from './CustomSelect';
+import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ShareRecord {
   id: string;
@@ -111,8 +111,14 @@ export function CrmDashboardClient() {
   const [statusFilter, setStatusFilter] = useState<'all' | LeadStatus>('all');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7d' | '30d'>('all');
 
+  // Editable properties list (local session preview; can be persisted in Supabase table)
+  const [managedProperties, setManagedProperties] = useState<Property[]>(PROPERTIES);
+  const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+
   // Lead edit state
   const [editName, setEditName] = useState('');
+  const [editCountryCode, setEditCountryCode] = useState('+91');
+  const [editPhone, setEditPhone] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editNotes, setEditNotes] = useState('');
   const [savingLead, setSavingLead] = useState(false);
@@ -207,7 +213,10 @@ export function CrmDashboardClient() {
   // Sync edit fields when switching selected lead
   useEffect(() => {
     if (selectedLead) {
+      const split = splitPhone(selectedLead.phone);
       setEditName(selectedLead.name || '');
+      setEditCountryCode(split.code);
+      setEditPhone(split.number);
       setEditEmail(selectedLead.email || '');
       setEditNotes(selectedLead.notes || '');
       setSaveNotice(null);
@@ -285,6 +294,8 @@ export function CrmDashboardClient() {
   const handleUpdateLead = async (patch: {
     status?: LeadStatus;
     name?: string;
+    phone?: string;
+    countryCode?: string;
     email?: string;
     notes?: string;
   }) => {
@@ -317,7 +328,7 @@ export function CrmDashboardClient() {
   };
 
   const propertyStats = useMemo(() => {
-    return PROPERTIES.map((prop) => {
+    return managedProperties.map((prop) => {
       const allShares = leads.flatMap((l) => l.shares).filter((s) => s.property_id === prop.id);
       const totalOpens = allShares.reduce((sum, s) => sum + (s.open_count || 0), 0);
       const allEvents = leads.flatMap((l) => l.events);
@@ -328,10 +339,10 @@ export function CrmDashboardClient() {
       ).length;
       return { property: prop, shareCount: allShares.length, totalOpens, inquiries };
     });
-  }, [leads]);
+  }, [leads, managedProperties]);
 
   const generatedProperty =
-    PROPERTIES.find((p) => p.id === generatedShare?.propertyId) || PROPERTIES[0];
+    managedProperties.find((p) => p.id === generatedShare?.propertyId) || managedProperties[0];
 
   const getStatusMeta = (status?: string) =>
     LEAD_STATUS_OPTIONS.find((opt) => opt.value === status) || LEAD_STATUS_OPTIONS[0];
@@ -450,10 +461,15 @@ export function CrmDashboardClient() {
                   </span>
                 </div>
 
-                <div className="p-5 flex-1 flex flex-col justify-between gap-5">
-                  <div>
-                    <h3 className="text-[18px] font-bold text-[#141311]">{property.title}</h3>
-                    <p className="text-[13px] text-[#78736D] mt-0.5">
+                <div className="p-5 flex-1 flex flex-col gap-5">
+                  <div className="min-w-0">
+                    <h3
+                      title={property.title}
+                      className="text-[18px] font-bold text-[#141311] truncate"
+                    >
+                      {property.title}
+                    </h3>
+                    <p className="text-[13px] text-[#78736D] mt-0.5 truncate">
                       {property.location} · {property.sqft.toLocaleString('en-IN')} sq. ft.
                     </p>
 
@@ -473,14 +489,22 @@ export function CrmDashboardClient() {
                     </div>
                   </div>
 
-                  <div className="flex gap-2.5">
+                  <div className="mt-auto flex gap-2">
                     <button
                       type="button"
                       onClick={() => openShareModal({ preselectedPropertyId: property.id })}
                       className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white text-[13px] font-semibold py-2.5 px-4 transition-colors cursor-pointer"
                     >
-                      <MessageCircle className="w-4 h-4" />
-                      Share on WhatsApp
+                      <WhatsAppIcon className="w-4 h-4" />
+                      Share
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingProperty(property)}
+                      aria-label={`Edit ${property.title}`}
+                      className="inline-flex items-center justify-center rounded-full border border-[#E8E4DE] hover:border-[#141311] px-3.5 py-2.5 text-[13px] font-medium cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
                     </button>
                     <Link
                       href={`/properties/${property.id}`}
@@ -576,22 +600,18 @@ export function CrmDashboardClient() {
                               {lead.phone}
                             </div>
                           </div>
-
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF3EE] text-[#D96B27] px-2.5 py-1 text-[12px] font-bold tabular-nums shrink-0">
-                            <Flame className="w-3 h-3" />
-                            {lead.interest_score}
-                          </span>
-                        </div>
-
-                        <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">
                           <span
-                            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${statusMeta.color}`}
+                            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${statusMeta.color}`}
                           >
                             {statusMeta.label}
                           </span>
-                          <span className="text-[11.5px] text-[#78736D] tabular-nums">
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between gap-2 text-[11.5px] text-[#78736D] tabular-nums">
+                          <span>
                             {lead.shares.length} shared · {lead.events.length} events
                           </span>
+                          <span>{new Date(lead.last_active_at).toLocaleDateString()}</span>
                         </div>
                       </button>
                     );
@@ -620,21 +640,12 @@ export function CrmDashboardClient() {
                       </div>
 
                       <div className="flex items-center gap-3 flex-wrap">
-                        <div className="rounded-[18px] bg-[#141311] text-white px-4 py-2 text-right tabular-nums">
-                          <div className="text-[10px] uppercase tracking-wider text-white/60">
-                            Score
-                          </div>
-                          <div className="text-[22px] font-bold text-[#E88446] leading-tight">
-                            {selectedLead.interest_score}
-                          </div>
-                        </div>
-
                         <button
                           type="button"
                           onClick={() => openShareModal({ lead: selectedLead })}
                           className="inline-flex items-center gap-2 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white px-5 py-3 text-[13.5px] font-semibold transition-colors cursor-pointer"
                         >
-                          <MessageCircle className="w-4 h-4" />
+                          <WhatsAppIcon className="w-4 h-4" />
                           Share Property
                         </button>
                       </div>
@@ -651,7 +662,7 @@ export function CrmDashboardClient() {
                         )}
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-[11.5px] font-semibold text-[#78736D] mb-1">
                             Status
@@ -684,6 +695,31 @@ export function CrmDashboardClient() {
 
                         <div>
                           <label className="block text-[11.5px] font-semibold text-[#78736D] mb-1">
+                            Mobile / WhatsApp
+                          </label>
+                          <div className="flex gap-2">
+                            <CustomSelect
+                              ariaLabel="Edit country code"
+                              value={editCountryCode}
+                              onChange={setEditCountryCode}
+                              className="w-24 shrink-0"
+                              options={COUNTRY_CODES.map((code) => ({
+                                value: code,
+                                label: code,
+                              }))}
+                            />
+                            <input
+                              type="tel"
+                              value={editPhone}
+                              onChange={(e) => setEditPhone(e.target.value)}
+                              placeholder="9876543210"
+                              className="flex-1 min-w-0 rounded-full border border-[#E8E4DE] bg-white px-3.5 py-2 text-[13px] tabular-nums"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11.5px] font-semibold text-[#78736D] mb-1">
                             Email
                           </label>
                           <input
@@ -710,6 +746,8 @@ export function CrmDashboardClient() {
                           onClick={() =>
                             void handleUpdateLead({
                               name: editName,
+                              countryCode: editCountryCode,
+                              phone: editPhone,
                               email: editEmail,
                               notes: editNotes,
                             })
@@ -889,16 +927,9 @@ export function CrmDashboardClient() {
                                   <span className="font-semibold text-[14px] text-[#141311]">
                                     {EVENT_LABELS[ev.event_type] || ev.event_type}
                                   </span>
-                                  <div className="flex items-center gap-2 tabular-nums">
-                                    {ev.score_delta > 0 && (
-                                      <span className="text-[11.5px] font-bold text-[#D96B27] bg-[#FBF3EE] px-2 py-0.5 rounded-full">
-                                        +{ev.score_delta} pts
-                                      </span>
-                                    )}
-                                    <span className="text-[12px] text-[#78736D]">
-                                      {new Date(ev.created_at).toLocaleString()}
-                                    </span>
-                                  </div>
+                                  <span className="text-[12px] text-[#78736D] tabular-nums">
+                                    {new Date(ev.created_at).toLocaleString()}
+                                  </span>
                                 </div>
                                 <p className="text-[13px] text-[#5C5751] mt-0.5">{propTitle}</p>
                                 {typeof ev.metadata?.preferredDate === 'string' &&
@@ -1011,7 +1042,7 @@ export function CrmDashboardClient() {
                     rel="noopener noreferrer"
                     className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white font-semibold text-[14px] py-3 px-5 transition-colors"
                   >
-                    <MessageCircle className="w-4 h-4" />
+                    <WhatsAppIcon className="w-4 h-4" />
                     Send on WhatsApp
                   </a>
 
@@ -1136,6 +1167,130 @@ export function CrmDashboardClient() {
                 </button>
               </form>
             )}
+          </div>
+        </div>
+      )}
+      {/* Edit Property Modal (CRM Properties Manager) */}
+      {editingProperty && (
+        <div
+          onClick={() => setEditingProperty(null)}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-[28px] bg-white p-6 sm:p-8 shadow-2xl border border-[#E8E4DE] space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[20px] font-bold">Edit Property Details</h2>
+              <button
+                type="button"
+                onClick={() => setEditingProperty(null)}
+                className="w-9 h-9 rounded-full bg-[#F7F5F2] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">Title</label>
+                <input
+                  type="text"
+                  value={editingProperty.title}
+                  onChange={(e) =>
+                    setEditingProperty({ ...editingProperty, title: e.target.value })
+                  }
+                  className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2 text-[14px]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[12px] font-semibold mb-1">Price</label>
+                  <input
+                    type="text"
+                    value={editingProperty.price}
+                    onChange={(e) =>
+                      setEditingProperty({ ...editingProperty, price: e.target.value })
+                    }
+                    className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2 text-[14px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-semibold mb-1">Configuration</label>
+                  <input
+                    type="text"
+                    value={editingProperty.configuration}
+                    onChange={(e) =>
+                      setEditingProperty({ ...editingProperty, configuration: e.target.value })
+                    }
+                    className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2 text-[14px]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[12px] font-semibold mb-1">Location</label>
+                  <input
+                    type="text"
+                    value={editingProperty.location}
+                    onChange={(e) =>
+                      setEditingProperty({ ...editingProperty, location: e.target.value })
+                    }
+                    className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2 text-[14px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-semibold mb-1">Carpet Area (sq ft)</label>
+                  <input
+                    type="number"
+                    value={editingProperty.sqft}
+                    onChange={(e) =>
+                      setEditingProperty({ ...editingProperty, sqft: Number(e.target.value) })
+                    }
+                    className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2 text-[14px]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold mb-1">Description</label>
+                <textarea
+                  rows={3}
+                  value={editingProperty.description}
+                  onChange={(e) =>
+                    setEditingProperty({ ...editingProperty, description: e.target.value })
+                  }
+                  className="w-full rounded-[18px] border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2.5 text-[13.5px]"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingProperty(null)}
+                className="rounded-full border border-[#E8E4DE] px-5 py-2.5 text-[13.5px] font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setManagedProperties((prev) =>
+                    prev.map((p) => (p.id === editingProperty.id ? editingProperty : p)),
+                  );
+                  setEditingProperty(null);
+                }}
+                className="rounded-full bg-[#141311] hover:bg-[#D96B27] text-white px-6 py-2.5 text-[13.5px] font-semibold transition-colors cursor-pointer"
+              >
+                Save Changes
+              </button>
+            </div>
+            <p className="text-[11.5px] text-[#78736D]">
+              Note: Properties are currently static files for the demo. Ask to move properties into Supabase to persist edits across reloads &amp; devices.
+            </p>
           </div>
         </div>
       )}

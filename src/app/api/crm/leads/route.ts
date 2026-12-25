@@ -1,5 +1,6 @@
 import { NextResponse, connection } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
+import { normalizePhone } from '../../../../lib/scoring';
 
 export async function GET() {
   await connection();
@@ -79,6 +80,16 @@ export async function PATCH(request: Request) {
     if (body.email !== undefined) updates.email = String(body.email).trim() || null;
     if (body.status !== undefined) updates.status = String(body.status);
     if (body.notes !== undefined) updates.notes = String(body.notes).trim() || null;
+    if (body.phone !== undefined) {
+      const normalized = normalizePhone(
+        String(body.phone),
+        body.countryCode ? String(body.countryCode) : '+91',
+      );
+      if (normalized.length < 8) {
+        return NextResponse.json({ error: 'Valid phone number is required.' }, { status: 400 });
+      }
+      updates.phone = normalized;
+    }
 
     const { data, error } = await supabase
       .from('leads')
