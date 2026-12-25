@@ -35,7 +35,10 @@ export async function generateMetadata({
     };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const siteUrl =
+    process.env.SITE_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    'http://localhost:3000';
   const imageUrl = property.image.startsWith('http')
     ? property.image
     : `${siteUrl.replace(/\/$/, '')}${property.image}`;
