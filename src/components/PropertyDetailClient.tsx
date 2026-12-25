@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Lenis from 'lenis';
 import { motion, MotionConfig } from 'framer-motion';
@@ -15,23 +15,61 @@ import {
   Check,
   Calendar,
   Building2,
+  Download,
+  Calculator,
+  Layers,
+  MessageCircle,
+  GitCompare,
+  Share2,
 } from 'lucide-react';
-import type { Property } from '../data/realEstateData';
+import { PROPERTIES, type Property } from '../data/realEstateData';
+import { trackPropertyEvent } from '../lib/tracker';
+import { formatWhatsAppShareText } from '../lib/scoring';
 
 interface PropertyDetailClientProps {
   property: Property;
   relatedProperties: Property[];
+  trackingToken?: string;
+  agentPhone?: string;
+  agentName?: string;
 }
 
 export function PropertyDetailClient({
   property,
   relatedProperties,
+  trackingToken,
+  agentPhone = '+13105550148',
+  agentName = 'Elena Vance',
 }: PropertyDetailClientProps) {
   const [saved, setSaved] = useState(false);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [activeTab, setActiveTab] = useState<'overview' | 'floorplan' | 'emi' | 'compare'>(
+    'overview',
+  );
+  const [compareId, setCompareId] = useState<string>(
+    relatedProperties[0]?.id || PROPERTIES[0].id,
+  );
   const [email, setEmail] = useState('');
   const [preferredDate, setPreferredDate] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
+  // EMI Calculator state
+  const basePrice = property.priceValue > 100000 ? property.priceValue : 2500000;
+  const [downPaymentPct, setDownPaymentPct] = useState(20);
+  const [interestRate, setInterestRate] = useState(6.25);
+  const [tenureYears, setTenureYears] = useState(25);
+  const emiTrackedRef = useRef(false);
+
+  const monthlyEmi = useMemo(() => {
+    const principal = basePrice * (1 - downPaymentPct / 100);
+    const monthlyRate = interestRate / 12 / 100;
+    const months = tenureYears * 12;
+    if (monthlyRate === 0) return Math.round(principal / months);
+    const factor = Math.pow(1 + monthlyRate, months);
+    return Math.round((principal * monthlyRate * factor) / (factor - 1));
+  }, [basePrice, downPaymentPct, interestRate, tenureYears]);
+
+  // Lenis smooth scroll
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
@@ -55,30 +93,196 @@ export function PropertyDetailClient({
     };
   }, []);
 
+  // Centralized PRD tracking: property_opened + 30s time_spent heartbeat + pagehide beacon
+  useEffect(() => {
+    if (!trackingToken) return;
+
+    void trackPropertyEvent({
+      token: trackingToken,
+      propertyId: property.id,
+      eventType: 'property_opened',
+      metadata: { title: property.title },
+    });
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void trackPropertyEvent({
+          token: trackingToken,
+          propertyId: property.id,
+          eventType: 'time_spent',
+          metadata: { seconds: 30 },
+        });
+      }
+    }, 30000);
+
+    const handlePageHide = () => {
+      void trackPropertyEvent({
+        token: trackingToken,
+        propertyId: property.id,
+        eventType: 'time_spent',
+        metadata: { reason: 'pagehide' },
+        useBeacon: true,
+      });
+    };
+
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [trackingToken, property.id, property.title]);
+
+  const handleSelectGallery = (idx: number) => {
+    setActiveImageIdx(idx);
+    void trackPropertyEvent({
+      token: trackingToken,
+      propertyId: property.id,
+      eventType: 'gallery_interaction',
+      metadata: { imageIndex: idx },
+    });
+  };
+
+  const handleTabSwitch = (tab: 'overview' | 'floorplan' | 'emi' | 'compare') => {
+    setActiveTab(tab);
+    if (tab === 'floorplan') {
+      void trackPropertyEvent({
+        token: trackingToken,
+        propertyId: property.id,
+        eventType: 'floor_plan_viewed',
+      });
+    } else if (tab === 'emi' && !emiTrackedRef.current) {
+      emiTrackedRef.current = true;
+      void trackPropertyEvent({
+        token: trackingToken,
+        propertyId: property.id,
+        eventType: 'emi_calculator_used',
+        metadata: { monthlyEmi, downPaymentPct, interestRate, tenureYears },
+      });
+    } else if (tab === 'compare') {
+      void trackPropertyEvent({
+        token: trackingToken,
+        propertyId: property.id,
+        eventType: 'property_compared',
+        metadata: { comparedWith: compareId },
+      });
+    }
+  };
+
+  const handleDownloadBrochure = () => {
+    void trackPropertyEvent({
+      token: trackingToken,
+      propertyId: property.id,
+      eventType: 'brochure_downloaded',
+    });
+
+    const content = [
+      `KANSO ARCHITECTURAL DOSSIER`,
+      `====================================`,
+      `Residence: ${property.title}`,
+      `Configuration: ${property.configuration}`,
+      `Price: ${property.price}`,
+      `Location: ${property.location}`,
+      `Living Area: ${property.sqft.toLocaleString()} sq. ft.`,
+      `Bedrooms: ${property.beds} | Bathrooms: ${property.baths}`,
+      `Architect: ${property.architect} (${property.yearBuilt})`,
+      ``,
+      `Overview:`,
+      property.description,
+      ``,
+      `Floor Plan Levels:`,
+      ...property.floorPlanSpecs.map(
+        (lvl) => `- ${lvl.level} (${lvl.dimensions}): ${lvl.highlights}`,
+      ),
+    ].join('\n');
+
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${property.id}-brochure.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleToggleSave = () => {
+    const next = !saved;
+    setSaved(next);
+    if (next) {
+      void trackPropertyEvent({
+        token: trackingToken,
+        propertyId: property.id,
+        eventType: 'property_favorited',
+      });
+    }
+  };
+
+  const handleNormalSlugWhatsAppShare = () => {
+    const shareUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/properties/${property.id}`
+        : `/properties/${property.id}`;
+    const text = formatWhatsAppShareText({
+      title: property.title,
+      price: property.price,
+      configuration: property.configuration,
+      sqft: property.sqft,
+      location: property.location,
+      trackingUrl: shareUrl,
+    });
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleWhatsAppContact = () => {
+    void trackPropertyEvent({
+      token: trackingToken,
+      propertyId: property.id,
+      eventType: 'whatsapp_contact_clicked',
+      metadata: { agentName },
+    });
+    const cleanPhone = agentPhone.replace(/[^\d]/g, '');
+    const text = `Hi ${agentName}, I'm interested in ${property.title} (${property.price}) in ${property.location}.`;
+    window.open(
+      `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
+  };
+
   const handleTourSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
     setSubmitted(true);
+    void trackPropertyEvent({
+      token: trackingToken,
+      propertyId: property.id,
+      eventType: 'site_visit_requested',
+      metadata: { email, preferredDate },
+    });
   };
+
+  const galleryImages = property.gallery.length > 0 ? property.gallery : [property.image];
+  const compareProperty =
+    PROPERTIES.find((p) => p.id === compareId) || relatedProperties[0] || PROPERTIES[0];
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen w-full bg-[#FBF9F6] text-[#141311]">
-        {/* Full-Screen Hero Image with Zoom-Out Load */}
-        <section className="relative w-full h-[76svh] min-h-[520px] p-2.5 sm:p-4 lg:p-5">
+        {/* Full-Screen Hero Image with Gallery Switcher */}
+        <section className="relative w-full h-[76svh] min-h-[540px] p-2.5 sm:p-4 lg:p-5">
           <div className="relative w-full h-full rounded-[32px] sm:rounded-[40px] overflow-hidden smooth-corner bg-[#141311] flex flex-col justify-between">
             <motion.img
-              src={property.image}
+              key={galleryImages[activeImageIdx]}
+              src={galleryImages[activeImageIdx]}
               alt={property.title}
-              initial={{ scale: 1.12, opacity: 0.85 }}
+              initial={{ scale: 1.08, opacity: 0.8 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
               className="absolute inset-0 w-full h-full object-cover will-change-transform"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/85 via-[#141311]/25 to-[#141311]/45" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#141311]/88 via-[#141311]/25 to-[#141311]/45" />
 
             {/* Top Floating Actions */}
-            <div className="relative z-20 flex items-center justify-between px-5 sm:px-10 pt-5 sm:pt-7">
+            <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 px-5 sm:px-10 pt-5 sm:pt-7">
               <Link
                 href="/"
                 className="inline-flex items-center gap-2 rounded-full bg-[#141311]/65 hover:bg-[#141311]/85 backdrop-blur-md text-white text-[13.5px] font-medium px-4.5 py-2.5 transition-colors"
@@ -87,29 +291,42 @@ export function PropertyDetailClient({
                 Back to Residences
               </Link>
 
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.92 }}
-                onClick={() => setSaved((s) => !s)}
-                className={`inline-flex items-center gap-2 rounded-full px-4.5 py-2.5 text-[13.5px] font-medium backdrop-blur-md transition-colors cursor-pointer ${
-                  saved
-                    ? 'bg-[#D96B27] text-white'
-                    : 'bg-[#141311]/65 hover:bg-[#141311]/85 text-white'
-                }`}
-              >
-                <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
-                {saved ? 'Saved' : 'Save'}
-              </motion.button>
+              <div className="flex items-center gap-2.5">
+                {/* Normal public slug-based WhatsApp share */}
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.94 }}
+                  onClick={handleNormalSlugWhatsAppShare}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#141311]/65 hover:bg-[#141311]/85 backdrop-blur-md text-white text-[13.5px] font-medium px-4.5 py-2.5 transition-colors cursor-pointer"
+                >
+                  <Share2 className="w-4 h-4 text-[#E88446]" />
+                  Share
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  onClick={handleToggleSave}
+                  className={`inline-flex items-center gap-2 rounded-full px-4.5 py-2.5 text-[13.5px] font-medium backdrop-blur-md transition-colors cursor-pointer ${
+                    saved
+                      ? 'bg-[#D96B27] text-white'
+                      : 'bg-[#141311]/65 hover:bg-[#141311]/85 text-white'
+                  }`}
+                >
+                  <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
+                  {saved ? 'Saved' : 'Save'}
+                </motion.button>
+              </div>
             </div>
 
-            {/* Bottom Property Title & Price */}
-            <div className="relative z-20 px-5 sm:px-10 lg:px-14 pb-8 sm:pb-12 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            {/* Bottom Property Title, Price & Gallery Thumbnails */}
+            <div className="relative z-20 px-5 sm:px-10 lg:px-14 pb-7 sm:pb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div>
                 <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#E88446]">
                   <span className="w-2 h-2 rounded-full bg-[#D96B27]" />
-                  {property.category} · {property.tag}
+                  {property.configuration} · {property.tag}
                 </span>
-                <h1 className="mt-2 text-white text-[34px] sm:text-[52px] lg:text-[64px] font-bold leading-[1.05] tracking-[-0.03em]">
+                <h1 className="mt-2 text-white text-[34px] sm:text-[52px] lg:text-[62px] font-bold leading-[1.05] tracking-[-0.03em]">
                   {property.title}
                 </h1>
                 <p className="mt-2.5 inline-flex items-center gap-2 text-white/80 text-[15px]">
@@ -118,17 +335,37 @@ export function PropertyDetailClient({
                 </p>
               </div>
 
-              <div className="text-white text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] tabular-nums">
-                {property.price}
+              <div className="flex flex-col items-start lg:items-end gap-4">
+                <div className="text-white text-[32px] sm:text-[42px] font-bold tracking-[-0.03em] tabular-nums">
+                  {property.price}
+                </div>
+
+                {/* Gallery Switcher */}
+                <div className="flex items-center gap-2 bg-[#141311]/65 backdrop-blur-md p-1.5 rounded-full">
+                  {galleryImages.map((imgUrl, idx) => (
+                    <button
+                      key={imgUrl + idx}
+                      type="button"
+                      onClick={() => handleSelectGallery(idx)}
+                      className={`w-11 h-8 rounded-full overflow-hidden border-2 transition-all cursor-pointer ${
+                        activeImageIdx === idx
+                          ? 'border-[#D96B27] scale-105'
+                          : 'border-transparent opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Main Details + Tour Request Grid */}
-        <section className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-14 sm:py-20">
+        {/* Main Details + Interactive Tools + Tour Request Grid */}
+        <section className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-12 sm:py-16">
           <div className="max-w-[1680px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-            {/* Left 7 Columns: Specs & Architectural Overview */}
+            {/* Left 7 Columns: Specs + Interactive Tabs */}
             <div className="lg:col-span-7">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-6 border-y border-[#E8E4DE] tabular-nums">
                 <div>
@@ -165,31 +402,228 @@ export function PropertyDetailClient({
                 </div>
               </div>
 
-              <div className="mt-10">
-                <h2 className="text-[24px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#141311]">
-                  Architectural Overview
-                </h2>
-                <p className="mt-4 text-[16px] leading-[1.75] text-[#5C5751]">
-                  {property.description}
-                </p>
+              {/* Interactive Tool Tabs */}
+              <div className="mt-8 flex flex-wrap items-center gap-2">
+                {[
+                  { id: 'overview', label: 'Overview', icon: Building2 },
+                  { id: 'floorplan', label: 'Floor Plan', icon: Layers },
+                  { id: 'emi', label: 'EMI Calculator', icon: Calculator },
+                  { id: 'compare', label: 'Compare', icon: GitCompare },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() =>
+                        handleTabSwitch(tab.id as 'overview' | 'floorplan' | 'emi' | 'compare')
+                      }
+                      className={`inline-flex items-center gap-2 px-4.5 py-2.5 rounded-full text-[13.5px] font-semibold transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-[#141311] text-white'
+                          : 'bg-[#EFECE7] text-[#5C5751] hover:bg-[#E4DFD8]'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {tab.label}
+                    </button>
+                  );
+                })}
 
-                <div className="mt-8 rounded-[24px] border border-[#E8E4DE] bg-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={handleDownloadBrochure}
+                  className="ml-auto inline-flex items-center gap-2 px-4.5 py-2.5 rounded-full border border-[#E8E4DE] bg-white hover:border-[#141311] text-[13.5px] font-semibold text-[#141311] transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4 text-[#D96B27]" />
+                  Brochure
+                </button>
+              </div>
+
+              {/* Tab Content */}
+              <div className="mt-8">
+                {activeTab === 'overview' && (
                   <div>
-                    <span className="text-[12px] font-semibold uppercase tracking-wider text-[#78736D]">
-                      Design Studio
-                    </span>
-                    <p className="mt-1 text-[20px] font-bold text-[#141311]">
-                      {property.architect}
+                    <h2 className="text-[24px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#141311]">
+                      Architectural Overview
+                    </h2>
+                    <p className="mt-4 text-[16px] leading-[1.75] text-[#5C5751]">
+                      {property.description}
                     </p>
+
+                    <div className="mt-8 rounded-[24px] border border-[#E8E4DE] bg-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <span className="text-[12px] font-semibold uppercase tracking-wider text-[#78736D]">
+                          Design Studio
+                        </span>
+                        <p className="mt-1 text-[20px] font-bold text-[#141311]">
+                          {property.architect}
+                        </p>
+                      </div>
+                      <div className="text-[13.5px] text-[#78736D]">
+                        Full floor plans &amp; structural disclosures included upon tour request.
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-[13.5px] text-[#78736D]">
-                    Full floor plans &amp; structural disclosures included upon tour request.
+                )}
+
+                {activeTab === 'floorplan' && (
+                  <div className="space-y-4">
+                    <h2 className="text-[24px] font-bold tracking-[-0.02em] text-[#141311]">
+                      Spatial Breakdown &amp; Floor Plans
+                    </h2>
+                    {property.floorPlanSpecs.map((spec) => (
+                      <div
+                        key={spec.level}
+                        className="rounded-[24px] border border-[#E8E4DE] bg-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div>
+                          <span className="text-[12px] font-semibold uppercase tracking-wider text-[#D96B27]">
+                            {spec.dimensions}
+                          </span>
+                          <h3 className="mt-1 text-[18px] font-bold text-[#141311]">{spec.level}</h3>
+                          <p className="mt-1.5 text-[14.5px] text-[#5C5751]">{spec.highlights}</p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </div>
+                )}
+
+                {activeTab === 'emi' && (
+                  <div className="rounded-[26px] border border-[#E8E4DE] bg-white p-6 sm:p-8 space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#E8E4DE]">
+                      <div>
+                        <span className="text-[12px] font-semibold uppercase tracking-wider text-[#D96B27]">
+                          Estimated Monthly Payment
+                        </span>
+                        <div className="mt-1 text-[34px] font-bold text-[#141311] tabular-nums">
+                          ${monthlyEmi.toLocaleString()} / mo
+                        </div>
+                      </div>
+                      <span className="text-[13px] text-[#78736D] tabular-nums">
+                        Based on ${basePrice.toLocaleString()} valuation
+                      </span>
+                    </div>
+
+                    <div className="space-y-5">
+                      <div>
+                        <div className="flex justify-between text-[13.5px] font-medium mb-2 tabular-nums">
+                          <span>Down Payment</span>
+                          <span>{downPaymentPct}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={10}
+                          max={60}
+                          step={5}
+                          value={downPaymentPct}
+                          onChange={(e) => {
+                            setDownPaymentPct(Number(e.target.value));
+                            if (!emiTrackedRef.current) {
+                              emiTrackedRef.current = true;
+                              void trackPropertyEvent({
+                                token: trackingToken,
+                                propertyId: property.id,
+                                eventType: 'emi_calculator_used',
+                              });
+                            }
+                          }}
+                          className="w-full accent-[#D96B27] cursor-pointer"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex justify-between text-[13.5px] font-medium mb-2 tabular-nums">
+                          <span>Interest Rate</span>
+                          <span>{interestRate}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={3.5}
+                          max={10}
+                          step={0.25}
+                          value={interestRate}
+                          onChange={(e) => setInterestRate(Number(e.target.value))}
+                          className="w-full accent-[#D96B27] cursor-pointer"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex justify-between text-[13.5px] font-medium mb-2 tabular-nums">
+                          <span>Loan Tenure</span>
+                          <span>{tenureYears} years</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={10}
+                          max={30}
+                          step={5}
+                          value={tenureYears}
+                          onChange={(e) => setTenureYears(Number(e.target.value))}
+                          className="w-full accent-[#D96B27] cursor-pointer"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'compare' && (
+                  <div className="rounded-[26px] border border-[#E8E4DE] bg-white p-6 sm:p-8">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                      <h2 className="text-[20px] font-bold text-[#141311]">Side-by-Side Comparison</h2>
+                      <select
+                        value={compareId}
+                        onChange={(e) => {
+                          setCompareId(e.target.value);
+                          void trackPropertyEvent({
+                            token: trackingToken,
+                            propertyId: property.id,
+                            eventType: 'property_compared',
+                            metadata: { comparedWith: e.target.value },
+                          });
+                        }}
+                        className="rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2 text-[13.5px] font-medium"
+                      >
+                        {PROPERTIES.filter((p) => p.id !== property.id).map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-4 text-[13.5px] border-t border-[#E8E4DE] pt-4 tabular-nums">
+                      <div className="font-semibold text-[#78736D]">Metric</div>
+                      <div className="font-bold text-[#141311]">{property.title}</div>
+                      <div className="font-bold text-[#141311]">{compareProperty.title}</div>
+
+                      <div className="text-[#78736D]">Price</div>
+                      <div>{property.price}</div>
+                      <div>{compareProperty.price}</div>
+
+                      <div className="text-[#78736D]">Area</div>
+                      <div>{property.sqft.toLocaleString()} sq ft</div>
+                      <div>{compareProperty.sqft.toLocaleString()} sq ft</div>
+
+                      <div className="text-[#78736D]">Beds / Baths</div>
+                      <div>
+                        {property.beds} / {property.baths}
+                      </div>
+                      <div>
+                        {compareProperty.beds} / {compareProperty.baths}
+                      </div>
+
+                      <div className="text-[#78736D]">Location</div>
+                      <div>{property.location}</div>
+                      <div>{compareProperty.location}</div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Right 5 Columns: Private Tour Request Card */}
+            {/* Right 5 Columns: Private Tour Request + Direct WhatsApp Contact */}
             <div className="lg:col-span-5">
               <div className="rounded-[28px] border border-[#E8E4DE] bg-white p-7 sm:p-9 shadow-[0_20px_50px_-24px_rgba(20,19,17,0.1)] sticky top-8">
                 {submitted ? (
@@ -201,7 +635,7 @@ export function PropertyDetailClient({
                       Private tour confirmed
                     </h3>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-[#78736D]">
-                      Our principal advisor will send architectural disclosures and showing confirmation for{' '}
+                      {agentName} will send architectural disclosures and showing confirmation for{' '}
                       <span className="font-semibold text-[#141311]">{property.title}</span> to{' '}
                       <span className="font-semibold text-[#141311]">{email}</span>.
                     </p>
@@ -216,13 +650,13 @@ export function PropertyDetailClient({
                 ) : (
                   <form onSubmit={handleTourSubmit}>
                     <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#D96B27]">
-                      Private Showing
+                      Private Showing · {agentName}
                     </span>
                     <h3 className="mt-2 text-[24px] font-bold tracking-[-0.02em] text-[#141311]">
                       Experience this residence
                     </h3>
                     <p className="mt-1.5 text-[14px] text-[#78736D]">
-                      Book an in-person twilight walkthrough or request full disclosure packets.
+                      Book an in-person twilight walkthrough or chat directly with your advisor.
                     </p>
 
                     <div className="mt-6 space-y-4">
@@ -264,13 +698,25 @@ export function PropertyDetailClient({
                       </div>
                     </div>
 
-                    <motion.button
-                      type="submit"
-                      whileTap={{ scale: 0.98 }}
-                      className="mt-6 w-full py-3.5 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white font-semibold text-[14.5px] transition-colors cursor-pointer"
-                    >
-                      Request Private Tour
-                    </motion.button>
+                    <div className="mt-6 space-y-3">
+                      <motion.button
+                        type="submit"
+                        whileTap={{ scale: 0.98 }}
+                        className="w-full py-3.5 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white font-semibold text-[14.5px] transition-colors cursor-pointer"
+                      >
+                        Request Private Tour
+                      </motion.button>
+
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.98 }}
+                        onClick={handleWhatsAppContact}
+                        className="w-full py-3.5 rounded-full bg-[#141311] hover:bg-[#26231F] text-white font-semibold text-[14.5px] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <MessageCircle className="w-4 h-4 text-[#E88446]" />
+                        Message {agentName.split(' ')[0]} on WhatsApp
+                      </motion.button>
+                    </div>
                   </form>
                 )}
               </div>
@@ -282,13 +728,21 @@ export function PropertyDetailClient({
         <section className="w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-14 sm:py-20 border-t border-[#E8E4DE]">
           <div className="max-w-[1680px] mx-auto">
             <h2 className="text-[26px] sm:text-[32px] font-bold tracking-[-0.025em] text-[#141311] mb-8">
-              More Architectural Residences
+              Similar Architectural Residences
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
               {relatedProperties.map((item) => (
                 <Link
                   key={item.id}
                   href={`/properties/${item.id}`}
+                  onClick={() => {
+                    void trackPropertyEvent({
+                      token: trackingToken,
+                      propertyId: property.id,
+                      eventType: 'similar_property_viewed',
+                      metadata: { targetPropertyId: item.id },
+                    });
+                  }}
                   className="group rounded-[24px] border border-[#E8E4DE] bg-white overflow-hidden hover:border-[#141311]/25 transition-all"
                 >
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#141311]">
