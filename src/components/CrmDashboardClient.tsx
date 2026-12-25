@@ -12,6 +12,7 @@ import {
   RefreshCw,
   RotateCcw,
   Share2,
+  ShieldAlert,
   Sparkles,
   UserCheck,
   X,
@@ -77,7 +78,7 @@ const EVENT_LABELS: Record<string, string> = {
 };
 
 export function CrmDashboardClient() {
-  const [demoMode, setDemoMode] = useState(false);
+  const [configured, setConfigured] = useState(true);
   const [loading, setLoading] = useState(true);
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
@@ -103,7 +104,7 @@ export function CrmDashboardClient() {
     try {
       const res = await fetch('/api/crm/leads', { cache: 'no-store' });
       const data = await res.json();
-      setDemoMode(Boolean(data.demoMode));
+      setConfigured(data.configured !== false);
       const nextLeads: LeadRecord[] = data.leads || [];
       setLeads(nextLeads);
       if (nextLeads.length > 0 && !selectedLeadId) {
@@ -197,12 +198,6 @@ export function CrmDashboardClient() {
           </div>
 
           <div className="flex items-center gap-3">
-            {demoMode && (
-              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#FBF3EE] border border-[#F3DFD2] px-3.5 py-1.5 text-[12px] font-semibold text-[#D96B27]">
-                <span className="w-2 h-2 rounded-full bg-[#D96B27]" />
-                Demo Mode (Pre-seeded)
-              </span>
-            )}
             <button
               type="button"
               onClick={() => void loadLeads()}
@@ -229,6 +224,24 @@ export function CrmDashboardClient() {
       </header>
 
       <main className="max-w-[1680px] mx-auto px-6 sm:px-10 py-8 sm:py-10">
+        {!configured && (
+          <div className="mb-8 rounded-[24px] border border-[#F3DFD2] bg-[#FBF3EE] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <ShieldAlert className="w-5 h-5 text-[#D96B27] shrink-0 mt-0.5" />
+              <div>
+                <h2 className="font-bold text-[15px] text-[#141311]">
+                  Connect Supabase to persist shares &amp; live lead timelines
+                </h2>
+                <p className="text-[13.5px] text-[#5C5751] mt-1">
+                  Run <code className="font-mono bg-white px-1.5 py-0.5 rounded">supabase/schema.sql</code> in your Supabase SQL Editor and add{' '}
+                  <code className="font-mono bg-white px-1.5 py-0.5 rounded">NEXT_PUBLIC_SUPABASE_URL</code> +{' '}
+                  <code className="font-mono bg-white px-1.5 py-0.5 rounded">SUPABASE_SERVICE_ROLE_KEY</code> to{' '}
+                  <code className="font-mono bg-white px-1.5 py-0.5 rounded">.env.local</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Main 2-Column CRM Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

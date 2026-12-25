@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { getScoreDelta, type TrackingEventType } from '../../../lib/scoring';
-import { demoTrackEvent } from '../../../lib/demoStore';
 
 const VALID_EVENTS = new Set<TrackingEventType>([
   'property_opened',
@@ -19,6 +18,11 @@ const VALID_EVENTS = new Set<TrackingEventType>([
 ]);
 
 export async function POST(request: Request) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    return NextResponse.json({ ok: false, unconfigured: true }, { status: 503 });
+  }
+
   try {
     const body = await request.json();
     const token = String(body.token || '');
@@ -35,26 +39,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid token or eventType.' }, { status: 400 });
     }
 
-    const supabase = getSupabaseAdmin();
-
-    // Demo fallback when Supabase is not configured
-    if (!supabase) {
-      const result = demoTrackEvent({
-        token,
-        eventType,
-        propertyId,
-        fingerprintId,
-        sessionId: clientSessionId,
-        userAgent: request.headers.get('user-agent'),
-        metadata,
-      });
-      if (result.status !== 200) {
-        return NextResponse.json({ error: result.error }, { status: result.status });
-      }
-      return NextResponse.json({ ok: true, demoMode: true, ...result });
-    }
-
-    // Supabase mode
     const { data: share } = await supabase
       .from('property_shares')
       .select('*')
