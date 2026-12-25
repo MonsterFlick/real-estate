@@ -69,35 +69,3 @@ alter table public.tracking_events alter column share_id drop not null;
 
 create index if not exists idx_tracking_events_lead_id on public.tracking_events(lead_id, created_at desc);
 create index if not exists idx_tracking_events_share_id on public.tracking_events(share_id, created_at desc);
-
--- Enable Supabase Realtime (Postgres Changes) safely
-do $$
-begin
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and tablename = 'leads'
-  ) then
-    alter publication supabase_realtime add table public.leads;
-  end if;
-
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and tablename = 'property_shares'
-  ) then
-    alter publication supabase_realtime add table public.property_shares;
-  end if;
-
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and tablename = 'visitor_sessions'
-  ) then
-    alter publication supabase_realtime add table public.visitor_sessions;
-  end if;
-
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and tablename = 'tracking_events'
-  ) then
-    alter publication supabase_realtime add table public.tracking_events;
-  end if;
-end $$;
