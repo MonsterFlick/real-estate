@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { createClient } from '@supabase/supabase-js';
 import {
   ArrowLeft,
   Building2,
@@ -98,13 +99,25 @@ function splitPhone(fullPhone: string): { code: string; number: string } {
   return { code: '+91', number: fullPhone.replace(/^\+/, '') };
 }
 
-export function CrmDashboardClient() {
+interface CrmDashboardClientProps {
+  realtimeUrl?: string;
+  realtimeKey?: string;
+}
+
+export function CrmDashboardClient({
+  realtimeUrl = '',
+  realtimeKey = '',
+}: CrmDashboardClientProps) {
   const [activeTab, setActiveTab] = useState<'leads' | 'properties'>('leads');
   const [configured, setConfigured] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [realtimeState, setRealtimeState] = useState<'connecting' | 'live' | 'fallback'>(
+    realtimeUrl && realtimeKey ? 'connecting' : 'fallback',
+  );
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(0);
+  const debounceRef = useRef<number | null>(null);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -153,23 +166,65 @@ export function CrmDashboardClient() {
     }
   }, []);
 
-  // Initial load + Smart adaptive sync (refetch on tab focus + 15s when visible)
+  // Initial load + Direct Supabase Realtime WebSocket subscription (zero polling)
   useEffect(() => {
     void loadLeads(false);
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
+
+    const scheduleRefresh = () => {
+      if (debounceRef.current) window.clearTimeout(debounceRef.current);
+      debounceRef.current = window.setTimeout(() => {
         void loadLeads(true);
-      }
-    }, 15000);
+      }, 200);
+    };
+
     const handleFocus = () => void loadLeads(true);
     window.addEventListener('focus', handleFocus);
     document.addEventListener('visibilitychange', handleFocus);
+
+    let cleanupRealtime = () => {};
+    if (realtimeUrl && realtimeKey) {
+      const client = createClient(realtimeUrl, realtimeKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      const channel = client
+        .channel('kanso-crm-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, scheduleRefresh)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'property_shares' },
+          scheduleRefresh,
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'visitor_sessions' },
+          scheduleRefresh,
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tracking_events' },
+          scheduleRefresh,
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            setRealtimeState('live');
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            setRealtimeState('fallback');
+          }
+        });
+
+      cleanupRealtime = () => {
+        void client.removeChannel(channel);
+      };
+    }
+
     return () => {
-      window.clearInterval(interval);
+      if (debounceRef.current) window.clearTimeout(debounceRef.current);
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleFocus);
+      cleanupRealtime();
     };
-  }, [loadLeads]);
+  }, [loadLeads, realtimeUrl, realtimeKey]);
 
   const filteredLeads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -354,9 +409,29 @@ export function CrmDashboardClient() {
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#D96B27]">
                   Kanso CRM
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Live Sync
+                <span
+                  className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                    realtimeState === 'live'
+                      ? 'text-emerald-700 bg-emerald-50'
+                      : realtimeState === 'connecting'
+                        ? 'text-amber-700 bg-amber-50'
+                        : 'text-[#78736D] bg-[#F3EFE9]'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      realtimeState === 'live'
+                        ? 'bg-emerald-500 animate-pulse'
+                        : realtimeState === 'connecting'
+                          ? 'bg-amber-500 animate-pulse'
+                          : 'bg-[#A09A92]'
+                    }`}
+                  />
+                  {realtimeState === 'live'
+                    ? 'Realtime Live'
+                    : realtimeState === 'connecting'
+                      ? 'Connecting...'
+                      : 'Focus Sync'}
                 </span>
               </div>
               <h1 className="text-[19px] sm:text-[21px] font-bold tracking-[-0.02em]">
