@@ -22,6 +22,7 @@ import { CustomSelect } from './CustomSelect';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import ConfirmModal from './ConfirmModal';
 import { useToast } from './ToastProvider';
+import { getSupabaseBrowser } from '../lib/supabaseBrowser';
 
 interface ShareRecord {
   id: string;
@@ -162,8 +163,42 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
     void loadLead(false);
     const onFocus = () => void loadLead(true);
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, [loadLead]);
+
+    const supabase = getSupabaseBrowser();
+    const channel = supabase
+      ? supabase
+          .channel(`crm-lead-${leadId}`)
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'leads', filter: `id=eq.${leadId}` },
+            () => {
+              void loadLead(true);
+            },
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'property_shares', filter: `lead_id=eq.${leadId}` },
+            () => {
+              void loadLead(true);
+            },
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'tracking_events', filter: `lead_id=eq.${leadId}` },
+            () => {
+              void loadLead(true);
+            },
+          )
+          .subscribe()
+      : null;
+
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      if (supabase && channel) {
+        void supabase.removeChannel(channel);
+      }
+    };
+  }, [loadLead, leadId]);
 
   const handleSave = async (patch: Record<string, unknown>) => {
     setSaving(true);

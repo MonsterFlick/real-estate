@@ -297,3 +297,28 @@ insert into public.properties (
   'Ready to Move'
 )
 on conflict (id) do nothing;
+
+-- 10. ENABLE SUPABASE REALTIME FOR CRM LIVE UPDATES (Idempotent)
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'leads'
+  ) then
+    alter publication supabase_realtime add table public.leads;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'property_shares'
+  ) then
+    alter publication supabase_realtime add table public.property_shares;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'tracking_events'
+  ) then
+    alter publication supabase_realtime add table public.tracking_events;
+  end if;
+end $$;

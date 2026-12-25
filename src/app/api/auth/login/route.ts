@@ -3,12 +3,18 @@ import { createClient } from '@supabase/supabase-js';
 import { CRM_COOKIE_NAME } from '../../../../lib/crmAuth';
 
 export async function POST(request: Request) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !key) {
     return NextResponse.json(
-      { error: 'Supabase is not configured. Add SUPABASE_URL and keys to environment variables.' },
+      {
+        error:
+          'Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to environment variables.',
+      },
       { status: 503 },
     );
   }

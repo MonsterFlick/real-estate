@@ -18,6 +18,7 @@ import { LEAD_STATUS_OPTIONS, type LeadStatus } from '../lib/scoring';
 import { CustomSelect } from './CustomSelect';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import { useToast } from './ToastProvider';
+import { getSupabaseBrowser } from '../lib/supabaseBrowser';
 
 interface ShareRecord {
   id: string;
@@ -94,7 +95,29 @@ export function CrmLeadsListClient() {
     void loadData(false);
     const onFocus = () => void loadData(true);
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+
+    const supabase = getSupabaseBrowser();
+    const channel = supabase
+      ? supabase
+          .channel('crm-leads-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, () => {
+            void loadData(true);
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'property_shares' }, () => {
+            void loadData(true);
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'tracking_events' }, () => {
+            void loadData(true);
+          })
+          .subscribe()
+      : null;
+
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      if (supabase && channel) {
+        void supabase.removeChannel(channel);
+      }
+    };
   }, [loadData]);
 
   // Reset to page 1 when filters change

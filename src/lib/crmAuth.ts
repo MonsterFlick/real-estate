@@ -11,7 +11,6 @@ export interface AuthenticatedAgent {
 
 /**
  * Verifies the HttpOnly Supabase Auth access token cookie on the server.
- * Zero NEXT_PUBLIC_ keys required.
  */
 export async function getAuthenticatedAgent(): Promise<AuthenticatedAgent | null> {
   const supabase = getSupabaseAdmin();
