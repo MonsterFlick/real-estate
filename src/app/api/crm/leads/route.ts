@@ -2,7 +2,7 @@ import { NextResponse, connection } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
 import { normalizePhone } from '../../../../lib/scoring';
 
-export async function GET() {
+export async function GET(request: Request) {
   await connection();
   const supabase = getSupabaseAdmin();
   if (!supabase) {
@@ -15,6 +15,38 @@ export async function GET() {
   }
 
   try {
+    const { searchParams } = new URL(request.url);
+    const leadId = searchParams.get('leadId');
+
+    if (leadId) {
+      const [
+        { data: lead, error: leadErr },
+        { data: shares },
+        { data: sessions },
+        { data: events },
+      ] = await Promise.all([
+        supabase.from('leads').select('*').eq('id', leadId).maybeSingle(),
+        supabase.from('property_shares').select('*').eq('lead_id', leadId).order('created_at', { ascending: false }),
+        supabase.from('visitor_sessions').select('*').eq('lead_id', leadId).order('started_at', { ascending: false }),
+        supabase.from('tracking_events').select('*').eq('lead_id', leadId).order('created_at', { ascending: false }).limit(200),
+      ]);
+
+      if (leadErr) return NextResponse.json({ error: leadErr.message }, { status: 500 });
+      if (!lead) return NextResponse.json({ error: 'Lead not found.' }, { status: 404 });
+
+      return NextResponse.json({
+        configured: true,
+        lead: {
+          ...lead,
+          status: lead.status || 'new',
+          source: lead.source || 'share',
+          shares: shares || [],
+          sessions: sessions || [],
+          events: events || [],
+        },
+      });
+    }
+
     const [
       { data: leads, error: leadsErr },
       { data: shares, error: sharesErr },
@@ -24,7 +56,7 @@ export async function GET() {
       supabase.from('leads').select('*').order('last_active_at', { ascending: false }),
       supabase.from('property_shares').select('*').order('created_at', { ascending: false }),
       supabase.from('visitor_sessions').select('*').order('started_at', { ascending: false }),
-      supabase.from('tracking_events').select('*').order('created_at', { ascending: false }).limit(600),
+      supabase.from('tracking_events').select('*').order('created_at', { ascending: false }).limit(1000),
     ]);
 
     if (leadsErr || sharesErr || sessionsErr || eventsErr) {
@@ -54,6 +86,65 @@ export async function GET() {
       configured: true,
       leads: hydratedLeads,
     });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Unexpected server error.' },
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });
+  }
+
+  try {
+    const body = await request.json();
+    const countryCode = String(body.countryCode || '+91');
+    const phone = normalizePhone(String(body.phone || ''), countryCode);
+    const name = body.name ? String(body.name).trim() : null;
+    const email = body.email ? String(body.email).trim() : null;
+    const status = String(body.status || 'new');
+    const notes = body.notes ? String(body.notes).trim() : null;
+
+    if (!phone || phone.length < 8) {
+      return NextResponse.json({ error: 'Valid mobile number is required.' }, { status: 400 });
+    }
+
+    const { data: existing } = await supabase
+      .from('leads')
+      .select('id')
+      .eq('phone', phone)
+      .maybeSingle();
+
+    if (existing) {
+      return NextResponse.json(
+        { error: 'A client with this mobile number already exists.', existingId: existing.id },
+        { status: 409 },
+      );
+    }
+
+    const { data, error } = await supabase
+      .from('leads')
+      .insert({
+        phone,
+        name,
+        email,
+        status,
+        source: 'crm_manual',
+        notes,
+        last_active_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ lead: data });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Unexpected server error.' },

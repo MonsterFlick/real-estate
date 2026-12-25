@@ -1,5 +1,5 @@
-import { CrmDashboardClient } from '../../components/CrmDashboardClient';
+import { CrmDashboardOverview } from '../../components/CrmDashboardOverview';
 
-export default function CrmPage() {
-  return <CrmDashboardClient />;
+export default function CrmDashboardPage() {
+  return <CrmDashboardOverview />;
 }
