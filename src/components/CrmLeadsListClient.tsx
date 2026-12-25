@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   Phone,
   Plus,
   RefreshCw,
@@ -16,6 +17,7 @@ import { PROPERTIES, type Property } from '../data/realEstateData';
 import { LEAD_STATUS_OPTIONS, type LeadStatus } from '../lib/scoring';
 import { CustomSelect } from './CustomSelect';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import { useToast } from './ToastProvider';
 
 interface ShareRecord {
   id: string;
@@ -44,6 +46,7 @@ const COUNTRY_CODES = ['+91', '+971', '+1', '+44', '+65'];
 const PAGE_SIZE = 20;
 
 export function CrmLeadsListClient() {
+  const toast = useToast();
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [properties, setProperties] = useState<Property[]>(PROPERTIES);
   const [loading, setLoading] = useState(true);
@@ -65,6 +68,7 @@ export function CrmLeadsListClient() {
   const [newEmail, setNewEmail] = useState('');
   const [newNotes, setNewNotes] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
+  const [existingLeadId, setExistingLeadId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
   const loadData = useCallback(async (silent = false) => {
@@ -153,6 +157,7 @@ export function CrmLeadsListClient() {
     e.preventDefault();
     setAdding(true);
     setAddError(null);
+    setExistingLeadId(null);
     try {
       const res = await fetch('/api/crm/leads', {
         method: 'POST',
@@ -168,19 +173,54 @@ export function CrmLeadsListClient() {
       const data = await res.json();
       if (!res.ok) {
         setAddError(data.error || 'Could not add client.');
+        if (res.status === 409 && data.existingId) {
+          setExistingLeadId(String(data.existingId));
+        }
+        toast.error(data.error || 'Could not add client.');
       } else {
         setAddOpen(false);
         setNewName('');
         setNewPhone('');
         setNewEmail('');
         setNewNotes('');
+        toast.success('Client created.');
         void loadData(true);
       }
     } catch {
       setAddError('Network error.');
+      toast.error('Network error while adding client.');
     } finally {
       setAdding(false);
     }
+  };
+
+  const handleExportCsv = () => {
+    const escapeCell = (val: unknown) => {
+      const str = String(val ?? '');
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+    const headers = ['Name', 'Phone', 'Email', 'Status', 'Properties', 'Events', 'Last Active', 'Created'];
+    const rows = filteredLeads.map((lead) => [
+      lead.name || 'Unnamed Client',
+      lead.phone,
+      lead.email || '',
+      getStatusMeta(lead.status).label,
+      getInterestedPropertyTitles(lead).join('; '),
+      lead.events.length,
+      new Date(lead.last_active_at).toISOString(),
+      new Date(lead.created_at).toISOString(),
+    ]);
+    const csv = [headers, ...rows].map((r) => r.map(escapeCell).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kanso-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${filteredLeads.length} leads to CSV.`);
   };
 
   const getStatusMeta = (status?: string) =>
@@ -214,7 +254,17 @@ export function CrmLeadsListClient() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filteredLeads.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E4DE] bg-white hover:border-[#141311] px-4 py-2 text-[13px] font-medium cursor-pointer disabled:opacity-45"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
+          </button>
+
           <button
             type="button"
             onClick={() => void loadData(false)}
@@ -228,6 +278,7 @@ export function CrmLeadsListClient() {
             type="button"
             onClick={() => {
               setAddError(null);
+              setExistingLeadId(null);
               setAddOpen(true);
             }}
             className="inline-flex items-center gap-2 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white px-5 py-2 text-[13.5px] font-semibold cursor-pointer"
@@ -506,7 +557,20 @@ export function CrmLeadsListClient() {
                 />
               </div>
 
-              {addError && <p className="text-[12.5px] font-medium text-red-600">{addError}</p>}
+              {addError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[12.5px] font-medium text-red-700 space-y-1.5">
+                  <p>{addError}</p>
+                  {existingLeadId && (
+                    <Link
+                      href={`/crm/leads/${existingLeadId}`}
+                      onClick={() => setAddOpen(false)}
+                      className="inline-flex items-center gap-1 font-semibold text-[#D96B27] underline"
+                    >
+                      Open existing client &rarr;
+                    </Link>
+                  )}
+                </div>
+              )}
 
               <button
                 type="submit"

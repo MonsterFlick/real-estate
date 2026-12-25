@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
-import { PROPERTIES, AGENTS } from '../../../data/realEstateData';
+import { AGENTS } from '../../../data/realEstateData';
+import { getPropertyById } from '../../../lib/propertiesServer';
 import { formatWhatsAppShareText, normalizePhone } from '../../../lib/scoring';
 
 export async function POST(request: Request) {
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Valid customer phone number is required.' }, { status: 400 });
     }
 
-    const property = PROPERTIES.find((p) => p.id === propertyId);
+    const property = await getPropertyById(propertyId);
     if (!property) {
       return NextResponse.json({ error: 'Invalid propertyId.' }, { status: 404 });
     }

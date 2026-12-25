@@ -19,6 +19,12 @@ export interface Property {
     dimensions: string;
     highlights: string;
   }[];
+  floorPlanUrls?: string[];
+  brochureUrl?: string | null;
+  reraId?: string | null;
+  possessionStatus?: string;
+  listingStatus?: 'available' | 'sold' | 'draft';
+  isFeatured?: boolean;
   tag: string;
   description: string;
   architect: string;
@@ -34,6 +40,7 @@ export interface AgentProfile {
   deals: number;
   phone: string;
   image: string;
+  bio?: string;
 }
 
 export const PROPERTIES: Property[] = [

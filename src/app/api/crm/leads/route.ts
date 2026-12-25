@@ -1,9 +1,13 @@
 import { NextResponse, connection } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
 import { normalizePhone } from '../../../../lib/scoring';
+import { requireCrmAuth } from '../../../../lib/crmAuth';
 
 export async function GET(request: Request) {
   await connection();
+  const auth = await requireCrmAuth();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return NextResponse.json({
@@ -95,6 +99,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireCrmAuth();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });
@@ -154,6 +161,9 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireCrmAuth();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });
@@ -201,6 +211,36 @@ export async function PATCH(request: Request) {
     }
 
     return NextResponse.json({ lead: data });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Unexpected server error.' },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  const auth = await requireCrmAuth();
+  if (auth.errorResponse) return auth.errorResponse;
+
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });
+  }
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const leadId = searchParams.get('leadId') || searchParams.get('id');
+    if (!leadId) {
+      return NextResponse.json({ error: 'leadId is required.' }, { status: 400 });
+    }
+
+    const { error } = await supabase.from('leads').delete().eq('id', leadId);
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Unexpected server error.' },

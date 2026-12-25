@@ -1,8 +1,9 @@
--- Kanso Real Estate Property Sharing, Lead Tracking & Properties Schema
--- Run this in your Supabase SQL Editor (safe to re-run)
+-- Kanso Production Real Estate Schema & Storage Setup
+-- Run this in your Supabase SQL Editor (idempotent, safe to re-run)
 
 create extension if not exists "pgcrypto";
 
+-- 1. PROPERTIES
 create table if not exists public.properties (
   id text primary key,
   title text not null,
@@ -18,6 +19,12 @@ create table if not exists public.properties (
   image text not null,
   gallery jsonb not null default '[]'::jsonb,
   floor_plan_specs jsonb not null default '[]'::jsonb,
+  floor_plan_urls jsonb not null default '[]'::jsonb,
+  brochure_url text,
+  rera_id text,
+  possession_status text not null default 'Ready to Move',
+  listing_status text not null default 'available',
+  is_featured boolean not null default false,
   tag text not null default 'Featured',
   description text not null default '',
   architect text not null default 'Kanso Studio',
@@ -26,6 +33,28 @@ create table if not exists public.properties (
   created_at timestamptz not null default now()
 );
 
+alter table public.properties add column if not exists floor_plan_urls jsonb not null default '[]'::jsonb;
+alter table public.properties add column if not exists brochure_url text;
+alter table public.properties add column if not exists rera_id text;
+alter table public.properties add column if not exists possession_status text not null default 'Ready to Move';
+alter table public.properties add column if not exists listing_status text not null default 'available';
+alter table public.properties add column if not exists is_featured boolean not null default false;
+
+-- 2. AGENTS / ADVISORS
+create table if not exists public.agents (
+  id text primary key,
+  name text not null,
+  role text not null,
+  region text not null,
+  volume text not null default '₹0 Cr+',
+  deals integer not null default 0,
+  phone text not null,
+  image text not null,
+  bio text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- 3. LEADS
 create table if not exists public.leads (
   id uuid primary key default gen_random_uuid(),
   phone text not null unique,
@@ -39,12 +68,12 @@ create table if not exists public.leads (
   created_at timestamptz not null default now()
 );
 
--- Safe migrations for existing databases
 alter table public.leads add column if not exists email text;
 alter table public.leads add column if not exists status text not null default 'new';
 alter table public.leads add column if not exists source text not null default 'share';
 alter table public.leads add column if not exists notes text;
 
+-- 4. PROPERTY SHARES
 create table if not exists public.property_shares (
   id uuid primary key default gen_random_uuid(),
   token text not null unique,
@@ -61,6 +90,7 @@ create table if not exists public.property_shares (
 create index if not exists idx_property_shares_token on public.property_shares(token);
 create index if not exists idx_property_shares_lead_id on public.property_shares(lead_id);
 
+-- 5. VISITOR SESSIONS
 create table if not exists public.visitor_sessions (
   id uuid primary key default gen_random_uuid(),
   share_id uuid not null references public.property_shares(id) on delete cascade,
@@ -75,6 +105,7 @@ create table if not exists public.visitor_sessions (
 create index if not exists idx_visitor_sessions_lead_id on public.visitor_sessions(lead_id);
 create index if not exists idx_visitor_sessions_fingerprint on public.visitor_sessions(fingerprint_id);
 
+-- 6. TRACKING EVENTS
 create table if not exists public.tracking_events (
   id uuid primary key default gen_random_uuid(),
   session_id uuid references public.visitor_sessions(id) on delete set null,
@@ -87,16 +118,57 @@ create table if not exists public.tracking_events (
   created_at timestamptz not null default now()
 );
 
--- Allow direct website inquiries / site visits without a share_id
 alter table public.tracking_events alter column share_id drop not null;
-
 create index if not exists idx_tracking_events_lead_id on public.tracking_events(lead_id, created_at desc);
 create index if not exists idx_tracking_events_share_id on public.tracking_events(share_id, created_at desc);
 
--- Seed the 6 initial Indian residences (idempotent)
+-- 7. SUPABASE STORAGE BUCKET (Public read for website & WhatsApp OG previews)
+insert into storage.buckets (id, name, public)
+values ('property-media', 'property-media', true)
+on conflict (id) do update set public = true;
+
+-- 8. SEED AGENTS (Idempotent)
+insert into public.agents (id, name, role, region, volume, deals, phone, image, bio) values
+(
+  'elena-vance',
+  'Aarav Deshmukh',
+  'Managing Partner · Coastal',
+  'Mumbai & Alibaug',
+  '₹3,400 Cr+',
+  148,
+  '+919820100148',
+  'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&crop=faces,top&w=800&h=680&q=85',
+  'Specializing in cantilevered coastal estates and off-market oceanfront compounds across Alibaug and South Mumbai for over 16 years.'
+),
+(
+  'marcus-chen',
+  'Meera Nair',
+  'Principal Architectural Advisor',
+  'Hyderabad & Bengaluru',
+  '₹2,900 Cr+',
+  112,
+  '+919820100112',
+  'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&crop=faces,top&w=800&h=680&q=85',
+  'Advising collectors and founders on modernist architectural pedigrees, hillside engineering, and private compound acquisitions in Hyderabad and Bengaluru.'
+),
+(
+  'julian-brooks',
+  'Kabir Malhotra',
+  'Director of Private Listings',
+  'Goa & Chennai',
+  '₹2,150 Cr+',
+  94,
+  '+919820100194',
+  'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&crop=faces,top&w=800&h=680&q=85',
+  'Curating tropical courtyard sanctuaries and waterfront residences with discreet cross-market representation between Goa and Chennai.'
+)
+on conflict (id) do nothing;
+
+-- 9. SEED PROPERTIES (Idempotent)
 insert into public.properties (
   id, title, location, price, price_value, category, type, configuration,
-  beds, baths, sqft, image, gallery, floor_plan_specs, tag, description, architect, year_built
+  beds, baths, sqft, image, gallery, floor_plan_specs, tag, description,
+  architect, year_built, is_featured, listing_status, possession_status
 ) values
 (
   'pacific-cliff-pavilion',
@@ -114,7 +186,10 @@ insert into public.properties (
   'Oceanfront',
   'Cantilevered board-formed concrete and floor-to-ceiling low-iron glass perched above the Konkan coast, featuring warm Burma teak soffits and a zero-edge horizon pool.',
   'Studio Kengo & Partners',
-  2025
+  2025,
+  true,
+  'available',
+  'Ready to Move'
 ),
 (
   'evergreen-ridge-house',
@@ -132,7 +207,10 @@ insert into public.properties (
   'Architectural',
   'Tucked into the Sahyadri greens, this minimalist hillside residence pairs dramatic floating rooflines with honed limestone floors and seamless monsoon-ready verandahs.',
   'Olson & Vance',
-  2024
+  2024,
+  false,
+  'available',
+  'Ready to Move'
 ),
 (
   'solstice-glass-estate',
@@ -150,7 +228,10 @@ insert into public.properties (
   'Private Pool',
   'Expansive modernist compound centered around a tranquil lap pool, complete with a subterranean wellness suite, art gallery, and motorized glass walls.',
   'Marmol Collective',
-  2025
+  2025,
+  false,
+  'available',
+  'Ready to Move'
 ),
 (
   'nordic-courtyard-residence',
@@ -168,7 +249,10 @@ insert into public.properties (
   'Furnished Lease',
   'Warm white oak, architectural concrete, and an enclosed frangipani courtyard create a calm Goan sanctuary minutes from Vagator.',
   'Nordic Form Studio',
-  2024
+  2024,
+  false,
+  'available',
+  'Ready to Move'
 ),
 (
   'bayshore-horizon-loft',
@@ -186,7 +270,10 @@ insert into public.properties (
   'Sky Terrace',
   'Full-floor waterfront penthouse with wrap-around travertine terrace, private elevator foyer, and panoramic Bandra-Worli Sea Link views.',
   'Lissoni Atelier',
-  2025
+  2025,
+  false,
+  'available',
+  'Ready to Move'
 ),
 (
   'laguna-waterfront-atelier',
@@ -204,6 +291,9 @@ insert into public.properties (
   'Recent Valuation',
   'Represented with transparent market analytics and private twilight showings—achieving 104% of asking price within 11 days.',
   'West Coast Modern',
-  2023
+  2023,
+  false,
+  'available',
+  'Ready to Move'
 )
 on conflict (id) do nothing;

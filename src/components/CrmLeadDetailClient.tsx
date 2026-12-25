@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Check,
@@ -11,13 +12,16 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Trash2,
   UserCheck,
   X,
 } from 'lucide-react';
-import { AGENTS, PROPERTIES, type Property } from '../data/realEstateData';
+import { AGENTS, PROPERTIES, type AgentProfile, type Property } from '../data/realEstateData';
 import { LEAD_STATUS_OPTIONS, type LeadStatus } from '../lib/scoring';
 import { CustomSelect } from './CustomSelect';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import ConfirmModal from './ConfirmModal';
+import { useToast } from './ToastProvider';
 
 interface ShareRecord {
   id: string;
@@ -87,10 +91,15 @@ function splitPhone(fullPhone: string): { code: string; number: string } {
 }
 
 export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
+  const router = useRouter();
+  const toast = useToast();
   const [lead, setLead] = useState<LeadDetail | null>(null);
   const [properties, setProperties] = useState<Property[]>(PROPERTIES);
+  const [agents, setAgents] = useState<AgentProfile[]>(AGENTS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Editable fields
   const [editName, setEditName] = useState('');
@@ -118,12 +127,14 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
   const loadLead = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [leadRes, propsRes] = await Promise.all([
+      const [leadRes, propsRes, agentsRes] = await Promise.all([
         fetch(`/api/crm/leads?leadId=${encodeURIComponent(leadId)}`, { cache: 'no-store' }),
         fetch('/api/crm/properties', { cache: 'no-store' }),
+        fetch('/api/crm/agents', { cache: 'no-store' }),
       ]);
       const leadData = await leadRes.json();
       const propsData = await propsRes.json();
+      const agentsData = await agentsRes.json();
       if (!leadRes.ok || !leadData.lead) {
         setError(leadData.error || 'Client not found.');
       } else {
@@ -138,6 +149,9 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
       }
       if (Array.isArray(propsData.properties) && propsData.properties.length > 0) {
         setProperties(propsData.properties);
+      }
+      if (Array.isArray(agentsData.agents) && agentsData.agents.length > 0) {
+        setAgents(agentsData.agents);
       }
     } finally {
       if (!silent) setLoading(false);
@@ -163,13 +177,37 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
       const data = await res.json();
       if (!res.ok) {
         setNotice(data.error || 'Failed to save.');
+        toast.error(data.error || 'Failed to save client.');
       } else {
         setNotice('Saved');
+        toast.success('Client updated.');
         setTimeout(() => setNotice(null), 1800);
         void loadLead(true);
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteLead = async () => {
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/crm/leads?leadId=${encodeURIComponent(leadId)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Could not delete client.');
+        return;
+      }
+      toast.success('Client deleted.');
+      router.push('/crm/leads');
+      router.refresh();
+    } catch {
+      toast.error('Network error while deleting client.');
+    } finally {
+      setDeleting(false);
+      setConfirmDeleteOpen(false);
     }
   };
 
@@ -279,6 +317,15 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
             <Phone className="w-3.5 h-3.5" />
             Call
           </a>
+
+          <button
+            type="button"
+            onClick={() => setConfirmDeleteOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 px-4 py-2 text-[13px] font-semibold cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            Delete
+          </button>
 
           <button
             type="button"
@@ -410,7 +457,7 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
           <div className="space-y-3">
             {lead.shares.map((share) => {
               const prop = properties.find((p) => p.id === share.property_id);
-              const agent = AGENTS.find((a) => a.id === share.agent_id);
+              const agent = agents.find((a) => a.id === share.agent_id);
               const isRevoked = Boolean(share.revoked_at);
               const isExpired = new Date(share.expires_at).getTime() <= Date.now();
               const shareUrl =
@@ -695,7 +742,7 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
                       ariaLabel="Sharing advisor"
                       value={agentId}
                       onChange={setAgentId}
-                      options={AGENTS.map((a) => ({ value: a.id, label: a.name }))}
+                      options={agents.map((a) => ({ value: a.id, label: a.name }))}
                     />
                   </div>
                   <div>
@@ -723,6 +770,16 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmDeleteOpen}
+        title="Delete client profile?"
+        description={`"${lead.name || lead.phone}" and their activity history will be permanently deleted.`}
+        confirmLabel="Delete Client"
+        busy={deleting}
+        onConfirm={() => void handleDeleteLead()}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
     </div>
   );
 }

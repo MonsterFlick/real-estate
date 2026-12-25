@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { PROPERTIES, AGENTS } from '../../../data/realEstateData';
+import { getAllAgents, getAllProperties, getPropertyById } from '../../../lib/propertiesServer';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { PropertyDetailClient } from '../../../components/PropertyDetailClient';
 
@@ -19,14 +20,18 @@ async function PropertyContent({
 }) {
   const { id } = await params;
   const { t: rawToken } = await searchParams;
-  const property = PROPERTIES.find((p) => p.id === id);
+  const [property, { properties: allProperties }, { agents }] = await Promise.all([
+    getPropertyById(id),
+    getAllProperties(),
+    getAllAgents(),
+  ]);
 
   if (!property) {
     notFound();
   }
 
   let validToken: string | undefined;
-  let agent = AGENTS[0];
+  let agent = agents[0] || AGENTS[0];
 
   if (rawToken) {
     const supabase = getSupabaseAdmin();
@@ -39,12 +44,12 @@ async function PropertyContent({
 
       if (share && !share.revoked_at && new Date(share.expires_at).getTime() > Date.now()) {
         validToken = share.token;
-        agent = AGENTS.find((a) => a.id === share.agent_id) || AGENTS[0];
+        agent = agents.find((a) => a.id === share.agent_id) || agents[0] || AGENTS[0];
       }
     }
   }
 
-  const relatedProperties = PROPERTIES.filter((p) => p.id !== property.id).slice(0, 3);
+  const relatedProperties = allProperties.filter((p) => p.id !== property.id).slice(0, 3);
 
   return (
     <PropertyDetailClient

@@ -26,6 +26,7 @@ import { trackPropertyEvent } from '../lib/tracker';
 import { formatWhatsAppShareText } from '../lib/scoring';
 import { CustomSelect } from './CustomSelect';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import FloatingWhatsAppButton from './FloatingWhatsAppButton';
 
 interface PropertyDetailClientProps {
   property: Property;
@@ -182,6 +183,11 @@ export function PropertyDetailClient({
       propertyId: property.id,
       eventType: 'brochure_downloaded',
     });
+
+    if (property.brochureUrl) {
+      window.open(property.brochureUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
 
     const content = [
       `KANSO ARCHITECTURAL DOSSIER`,
@@ -495,8 +501,17 @@ export function PropertyDetailClient({
                           {property.architect}
                         </p>
                       </div>
-                      <div className="text-[13.5px] text-[#78736D]">
-                        Full floor plans &amp; structural disclosures included upon tour request.
+                      <div className="flex flex-wrap items-center gap-3 text-[12.5px]">
+                        {property.possessionStatus && (
+                          <span className="rounded-full bg-[#FBF3EE] px-3.5 py-1.5 font-semibold text-[#D96B27]">
+                            {property.possessionStatus}
+                          </span>
+                        )}
+                        {property.reraId && (
+                          <span className="rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-3.5 py-1.5 font-medium text-[#5C5751]">
+                            RERA: {property.reraId}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -507,6 +522,42 @@ export function PropertyDetailClient({
                     <h2 className="text-[24px] font-bold tracking-[-0.02em] text-[#141311]">
                       Spatial Breakdown &amp; Floor Plans
                     </h2>
+                    {property.floorPlanUrls && property.floorPlanUrls.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-2">
+                        {property.floorPlanUrls.map((url, idx) => {
+                          const isPdf = url.toLowerCase().split('?')[0].endsWith('.pdf');
+                          if (isPdf) {
+                            return (
+                              <a
+                                key={`${url}-${idx}`}
+                                href={url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center justify-between rounded-[20px] border border-[#E8E4DE] bg-white p-4 text-[13.5px] font-semibold text-[#141311] hover:border-[#D96B27]"
+                              >
+                                <span>Floor Plan PDF #{idx + 1}</span>
+                                <ArrowUpRight className="w-4 h-4 text-[#D96B27]" />
+                              </a>
+                            );
+                          }
+                          return (
+                            <a
+                              key={`${url}-${idx}`}
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="group overflow-hidden rounded-[22px] border border-[#E8E4DE] bg-white"
+                            >
+                              <img
+                                src={url}
+                                alt={`${property.title} floor plan ${idx + 1}`}
+                                className="w-full h-56 object-cover group-hover:scale-[1.02] transition-transform"
+                              />
+                            </a>
+                          );
+                        })}
+                      </div>
+                    )}
                     {property.floorPlanSpecs.map((spec) => (
                       <div
                         key={spec.level}
@@ -920,6 +971,12 @@ export function PropertyDetailClient({
             </div>
           </div>
         </section>
+
+        <FloatingWhatsAppButton
+          phone={agentPhone}
+          advisorName={agentName}
+          message={`Hello ${agentName}, I am interested in ${property.title} (${property.price}).`}
+        />
       </div>
     </MotionConfig>
   );

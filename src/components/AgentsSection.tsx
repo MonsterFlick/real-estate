@@ -8,6 +8,7 @@ import { AGENTS, type AgentProfile } from '../data/realEstateData';
 import { EXPO_EASE, MaskedLine } from './MotionPrimitives';
 
 interface AgentsSectionProps {
+  agents?: AgentProfile[];
   onBookConsultation: (agentName?: string) => void;
   footer?: ReactNode;
 }
@@ -112,7 +113,7 @@ function StackedAgentCard({
         <p className="text-[15px] font-medium text-[#78736D] mt-1">{agent.role}</p>
 
         <p className="mt-4 text-[15px] leading-[1.65] text-[#5C5751] max-w-xl">
-          {AGENT_BIOS[agent.id]}
+          {agent.bio || AGENT_BIOS[agent.id] || `Advising discerning buyers across ${agent.region} with architectural curation and private off-market access.`}
         </p>
 
         <div className="mt-6 pt-5 border-t border-[#E8E4DE] flex flex-wrap items-center justify-between gap-4">
@@ -144,7 +145,7 @@ function StackedAgentCard({
   );
 }
 
-export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps) {
+export function AgentsSection({ agents = AGENTS, onBookConsultation, footer }: AgentsSectionProps) {
   const timelineRef = useRef<HTMLElement>(null);
   const stackContainerRef = useRef<HTMLDivElement>(null);
 
@@ -307,12 +308,12 @@ export function AgentsSection({ onBookConsultation, footer }: AgentsSectionProps
               </div>
 
               <div className="relative overflow-hidden my-auto py-6">
-                {AGENTS.map((agent, idx) => (
+                {agents.map((agent, idx) => (
                   <StackedAgentCard
                     key={agent.id}
                     agent={agent}
                     index={idx}
-                    total={AGENTS.length}
+                    total={agents.length}
                     progress={stackProgress}
                     onBookConsultation={onBookConsultation}
                   />

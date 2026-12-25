@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { CrmAuthGate } from '../../../../components/CrmAuthGate';
 import { CrmLeadDetailClient } from '../../../../components/CrmLeadDetailClient';
 
 async function LeadDetailContent({ params }: { params: Promise<{ id: string }> }) {
@@ -15,7 +16,9 @@ export default function CrmLeadDetailPage({ params }: { params: Promise<{ id: st
         </div>
       }
     >
-      <LeadDetailContent params={params} />
+      <CrmAuthGate>
+        <LeadDetailContent params={params} />
+      </CrmAuthGate>
     </Suspense>
   );
 }

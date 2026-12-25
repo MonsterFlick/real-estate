@@ -4,7 +4,8 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
-import { PROPERTIES, AGENTS } from '../../../data/realEstateData';
+import { AGENTS } from '../../../data/realEstateData';
+import { getAllAgents, getAllProperties, getPropertyById } from '../../../lib/propertiesServer';
 import { PropertyDetailClient } from '../../../components/PropertyDetailClient';
 
 async function getOrigin(): Promise<string> {
@@ -40,7 +41,7 @@ export async function generateMetadata({
     .eq('token', token)
     .maybeSingle();
 
-  const property = PROPERTIES.find((p) => p.id === share?.property_id);
+  const property = share?.property_id ? await getPropertyById(share.property_id) : null;
   if (!property) {
     return {
       metadataBase: new URL(siteUrl),
@@ -147,13 +148,17 @@ async function TrackedPropertyContent({
     return <InvalidShareNotice reason="expired" />;
   }
 
-  const property = PROPERTIES.find((p) => p.id === share.property_id);
+  const [property, { properties: allProperties }, { agents }] = await Promise.all([
+    getPropertyById(share.property_id),
+    getAllProperties(),
+    getAllAgents(),
+  ]);
   if (!property) {
     notFound();
   }
 
-  const agent = AGENTS.find((a) => a.id === share.agent_id) || AGENTS[0];
-  const relatedProperties = PROPERTIES.filter((p) => p.id !== property.id).slice(0, 3);
+  const agent = agents.find((a) => a.id === share.agent_id) || agents[0] || AGENTS[0];
+  const relatedProperties = allProperties.filter((p) => p.id !== property.id).slice(0, 3);
 
   return (
     <PropertyDetailClient

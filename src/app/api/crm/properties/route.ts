@@ -1,14 +1,31 @@
 import { NextResponse, connection } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
-import { getAllProperties } from '../../../../lib/propertiesServer';
+import { getAllProperties, getPropertyById } from '../../../../lib/propertiesServer';
+import { requireCrmAuth, getAuthenticatedAgent } from '../../../../lib/crmAuth';
 
-export async function GET() {
+export async function GET(request: Request) {
   await connection();
-  const result = await getAllProperties();
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get('id');
+
+  if (id) {
+    const property = await getPropertyById(id);
+    if (!property) {
+      return NextResponse.json({ error: 'Property not found.' }, { status: 404 });
+    }
+    return NextResponse.json({ property });
+  }
+
+  const includeDraftsRequested = searchParams.get('includeDrafts') === '1';
+  const authed = includeDraftsRequested ? await getAuthenticatedAgent() : null;
+  const result = await getAllProperties({ includeDrafts: Boolean(authed) });
   return NextResponse.json(result);
 }
 
 export async function POST(request: Request) {
+  const auth = await requireCrmAuth();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });
@@ -31,7 +48,10 @@ export async function POST(request: Request) {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '')}-${Date.now().toString(36)}`;
 
-    const image = String(body.image || '/images/hero-villa.jpg').trim();
+    const gallery = Array.isArray(body.gallery)
+      ? body.gallery.map((u: unknown) => String(u).trim()).filter(Boolean)
+      : [];
+    const image = String(body.image || gallery[0] || '/images/hero-villa.jpg').trim();
 
     const { data, error } = await supabase
       .from('properties')
@@ -48,8 +68,14 @@ export async function POST(request: Request) {
         baths: Number(body.baths || 4),
         sqft: Number(body.sqft || 3200),
         image,
-        gallery: Array.isArray(body.gallery) && body.gallery.length > 0 ? body.gallery : [image],
+        gallery: gallery.length > 0 ? gallery : [image],
         floor_plan_specs: Array.isArray(body.floorPlanSpecs) ? body.floorPlanSpecs : [],
+        floor_plan_urls: Array.isArray(body.floorPlanUrls) ? body.floorPlanUrls : [],
+        brochure_url: body.brochureUrl ? String(body.brochureUrl).trim() : null,
+        rera_id: body.reraId ? String(body.reraId).trim() : null,
+        possession_status: String(body.possessionStatus || 'Ready to Move').trim(),
+        listing_status: String(body.listingStatus || 'available').trim(),
+        is_featured: Boolean(body.isFeatured),
         tag: String(body.tag || 'New Listing').trim(),
         description: String(body.description || '').trim(),
         architect: String(body.architect || 'Kanso Studio').trim(),
@@ -61,8 +87,8 @@ export async function POST(request: Request) {
     if (error) {
       return NextResponse.json(
         {
-          error: error.message.includes('properties')
-            ? 'Run the updated supabase/schema.sql to create the properties table.'
+          error: error.message.includes('properties') || error.message.includes('column')
+            ? 'Run the updated supabase/schema.sql to add all production property columns.'
             : error.message,
         },
         { status: 500 },
@@ -79,6 +105,9 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireCrmAuth();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });
@@ -103,6 +132,26 @@ export async function PATCH(request: Request) {
     if (body.baths !== undefined) updates.baths = Number(body.baths);
     if (body.sqft !== undefined) updates.sqft = Number(body.sqft);
     if (body.image !== undefined) updates.image = String(body.image).trim();
+    if (body.gallery !== undefined && Array.isArray(body.gallery)) updates.gallery = body.gallery;
+    if (body.floorPlanSpecs !== undefined && Array.isArray(body.floorPlanSpecs)) {
+      updates.floor_plan_specs = body.floorPlanSpecs;
+    }
+    if (body.floorPlanUrls !== undefined && Array.isArray(body.floorPlanUrls)) {
+      updates.floor_plan_urls = body.floorPlanUrls;
+    }
+    if (body.brochureUrl !== undefined) {
+      updates.brochure_url = body.brochureUrl ? String(body.brochureUrl).trim() : null;
+    }
+    if (body.reraId !== undefined) {
+      updates.rera_id = body.reraId ? String(body.reraId).trim() : null;
+    }
+    if (body.possessionStatus !== undefined) {
+      updates.possession_status = String(body.possessionStatus).trim();
+    }
+    if (body.listingStatus !== undefined) {
+      updates.listing_status = String(body.listingStatus).trim();
+    }
+    if (body.isFeatured !== undefined) updates.is_featured = Boolean(body.isFeatured);
     if (body.tag !== undefined) updates.tag = String(body.tag).trim();
     if (body.description !== undefined) updates.description = String(body.description).trim();
     if (body.architect !== undefined) updates.architect = String(body.architect).trim();
@@ -118,8 +167,8 @@ export async function PATCH(request: Request) {
     if (error) {
       return NextResponse.json(
         {
-          error: error.message.includes('properties')
-            ? 'Run the updated supabase/schema.sql to create and seed the properties table.'
+          error: error.message.includes('properties') || error.message.includes('column')
+            ? 'Run the updated supabase/schema.sql to create and migrate the properties table.'
             : error.message,
         },
         { status: 500 },
@@ -136,6 +185,9 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const auth = await requireCrmAuth();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });

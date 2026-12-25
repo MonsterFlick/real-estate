@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { MotionConfig } from 'framer-motion';
-import { PROPERTIES, type ListingCategory, type Property } from '../data/realEstateData';
+import {
+  AGENTS,
+  PROPERTIES,
+  type AgentProfile,
+  type ListingCategory,
+  type Property,
+} from '../data/realEstateData';
 import { Navbar, type NavTab } from './Navbar';
 import { Hero, type SearchFilters } from './Hero';
 import { BentoShowcase } from './BentoShowcase';
@@ -12,6 +18,7 @@ import { PropertiesSection } from './PropertiesSection';
 import { AgentsSection } from './AgentsSection';
 import { Footer } from './Footer';
 import { PropertyModal, AuthModal } from './Modals';
+import FloatingWhatsAppButton from './FloatingWhatsAppButton';
 
 const DEFAULT_FILTERS: SearchFilters = {
   type: 'All',
@@ -21,12 +28,18 @@ const DEFAULT_FILTERS: SearchFilters = {
 
 interface HomeClientProps {
   autoRecord?: boolean;
+  initialProperties?: Property[];
+  initialAgents?: AgentProfile[];
 }
 
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-export function HomeClient({ autoRecord = false }: HomeClientProps) {
+export function HomeClient({
+  autoRecord = false,
+  initialProperties = PROPERTIES,
+  initialAgents = AGENTS,
+}: HomeClientProps) {
   const lenisRef = useRef<Lenis | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('Buy');
   const [categoryFilter, setCategoryFilter] = useState<'All' | ListingCategory>('All');
@@ -221,7 +234,7 @@ export function HomeClient({ autoRecord = false }: HomeClientProps) {
   };
 
   const filteredProperties = useMemo(() => {
-    return PROPERTIES.filter((item) => {
+    return initialProperties.filter((item) => {
       if (categoryFilter !== 'All' && item.category !== categoryFilter) {
         return false;
       }
@@ -245,7 +258,7 @@ export function HomeClient({ autoRecord = false }: HomeClientProps) {
       }
       return true;
     });
-  }, [categoryFilter, searchFilters]);
+  }, [initialProperties, categoryFilter, searchFilters]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -279,6 +292,7 @@ export function HomeClient({ autoRecord = false }: HomeClientProps) {
           />
 
           <AgentsSection
+            agents={initialAgents}
             onBookConsultation={(agent) => setAuthModalState({ open: true, agent })}
             footer={
               <Footer
@@ -289,6 +303,11 @@ export function HomeClient({ autoRecord = false }: HomeClientProps) {
             }
           />
         </main>
+
+        <FloatingWhatsAppButton
+          phone={initialAgents[0]?.phone}
+          advisorName={initialAgents[0]?.name}
+        />
 
         <PropertyModal
           property={selectedProperty}
