@@ -231,16 +231,16 @@ export function HomeClient({ autoRecord = false }: HomeClientProps) {
       if (searchFilters.location !== 'All' && !item.location.includes(searchFilters.location)) {
         return false;
       }
-      if (searchFilters.priceRange === 'Under3M' && item.priceValue >= 3000000) {
+      if (searchFilters.priceRange === 'Under10Cr' && item.priceValue >= 100000000) {
         return false;
       }
       if (
-        searchFilters.priceRange === '3Mto5M' &&
-        (item.priceValue < 3000000 || item.priceValue > 5000000)
+        searchFilters.priceRange === '10CrTo15Cr' &&
+        (item.priceValue < 100000000 || item.priceValue > 150000000)
       ) {
         return false;
       }
-      if (searchFilters.priceRange === 'Over5M' && item.priceValue <= 5000000) {
+      if (searchFilters.priceRange === 'Over15Cr' && item.priceValue <= 150000000) {
         return false;
       }
       return true;

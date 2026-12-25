@@ -53,11 +53,11 @@ export function PropertyDetailClient({
   const [preferredDate, setPreferredDate] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  // EMI Calculator state
-  const basePrice = property.priceValue > 100000 ? property.priceValue : 2500000;
+  // EMI Calculator state (INR)
+  const basePrice = property.priceValue > 1000000 ? property.priceValue : 85000000;
   const [downPaymentPct, setDownPaymentPct] = useState(20);
-  const [interestRate, setInterestRate] = useState(6.25);
-  const [tenureYears, setTenureYears] = useState(25);
+  const [interestRate, setInterestRate] = useState(8.5);
+  const [tenureYears, setTenureYears] = useState(20);
   const emiTrackedRef = useRef(false);
 
   const monthlyEmi = useMemo(() => {
@@ -498,11 +498,11 @@ export function PropertyDetailClient({
                           Estimated Monthly Payment
                         </span>
                         <div className="mt-1 text-[34px] font-bold text-[#141311] tabular-nums">
-                          ${monthlyEmi.toLocaleString()} / mo
+                          ₹{monthlyEmi.toLocaleString('en-IN')} / mo
                         </div>
                       </div>
                       <span className="text-[13px] text-[#78736D] tabular-nums">
-                        Based on ${basePrice.toLocaleString()} valuation
+                        Based on ₹{(basePrice / 10000000).toFixed(2)} Cr valuation
                       </span>
                     </div>
 

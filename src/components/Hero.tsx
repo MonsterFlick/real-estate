@@ -175,9 +175,9 @@ export function Hero({
                         className="w-full appearance-none bg-transparent text-white text-[14px] font-medium pr-6 focus:outline-none cursor-pointer [&>option]:bg-[#141311] [&>option]:text-white"
                       >
                         <option value="All">Any Budget</option>
-                        <option value="Under3M">Under $3M / Lease</option>
-                        <option value="3Mto5M">$3M – $5M</option>
-                        <option value="Over5M">$5M+</option>
+                        <option value="Under10Cr">Under ₹10 Cr / Lease</option>
+                        <option value="10CrTo15Cr">₹10 Cr – ₹15 Cr</option>
+                        <option value="Over15Cr">₹15 Cr+</option>
                       </select>
                       <ChevronDown className="w-4 h-4 text-white/60 absolute right-0 pointer-events-none" />
                     </div>
@@ -199,12 +199,12 @@ export function Hero({
                         className="w-full appearance-none bg-transparent text-white text-[14px] font-medium pr-6 focus:outline-none cursor-pointer [&>option]:bg-[#141311] [&>option]:text-white"
                       >
                         <option value="All">All Markets</option>
-                        <option value="Malibu">Malibu, CA</option>
-                        <option value="Pacific Palisades">Pacific Palisades, CA</option>
-                        <option value="Beverly Hills">Beverly Hills, CA</option>
-                        <option value="Aspen">Aspen, CO</option>
-                        <option value="Miami">Miami, FL</option>
-                        <option value="Laguna Beach">Laguna Beach, CA</option>
+                        <option value="Alibaug">Alibaug, MH</option>
+                        <option value="Lonavala">Lonavala, MH</option>
+                        <option value="Hyderabad">Hyderabad, TS</option>
+                        <option value="Goa">Assagao, Goa</option>
+                        <option value="Mumbai">Worli, Mumbai</option>
+                        <option value="Chennai">ECR, Chennai</option>
                       </select>
                       <ChevronDown className="w-4 h-4 text-white/60 absolute right-0 pointer-events-none" />
                     </div>
@@ -242,12 +242,12 @@ export function Hero({
                 />
                 <div className="min-w-0 flex-1">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-[#E88446]">
-                    Featured · Malibu
+                    Featured · Alibaug
                   </span>
                   <p className="text-[15px] font-semibold text-white truncate mt-0.5">
-                    Pacific Cliff Pavilion
+                    Alibaug Cliff Pavilion
                   </p>
-                  <p className="text-[13px] text-white/70 tabular-nums">$4,850,000 · 5,400 sq ft</p>
+                  <p className="text-[13px] text-white/70 tabular-nums">₹14.5 Cr · 5,400 sq ft</p>
                 </div>
                 <span className="w-9 h-9 rounded-full bg-white text-[#141311] flex items-center justify-center shrink-0">
                   <ArrowUpRight className="w-4 h-4 stroke-[2.2]" />

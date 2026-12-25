@@ -221,7 +221,7 @@ export function BentoShowcase({ onExploreClick }: BentoShowcaseProps) {
                 <div className="h-9 w-px bg-white/15" />
                 <div>
                   <div className="text-[28px] sm:text-[34px] font-bold text-white leading-none tabular-nums">
-                    $1.8B
+                    ₹8,450 Cr
                   </div>
                   <div className="text-[12px] text-white/70 mt-1">Closed Volume</div>
                 </div>
