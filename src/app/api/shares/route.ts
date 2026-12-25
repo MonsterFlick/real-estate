@@ -19,7 +19,8 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const rawPhone = String(body.phone || '');
-    const phone = normalizePhone(rawPhone);
+    const countryCode = String(body.countryCode || '+91');
+    const phone = normalizePhone(rawPhone, countryCode);
     const name = body.name ? String(body.name).trim() : null;
     const propertyId = String(body.propertyId || '');
     const agentId = String(body.agentId || AGENTS[0].id);
@@ -56,6 +57,13 @@ export async function POST(request: Request) {
       await supabase.from('leads').update({ name }).eq('id', leadId);
     }
 
+    // Best-effort status move from 'new' -> 'shared'
+    await supabase
+      .from('leads')
+      .update({ status: 'shared' })
+      .eq('id', leadId)
+      .eq('status', 'new');
+
     const token = randomBytes(16).toString('base64url');
     const expiresAt = new Date(Date.now() + expiryDays * 24 * 60 * 60 * 1000).toISOString();
 
@@ -75,11 +83,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: shareErr?.message || 'Failed to create share link.' }, { status: 500 });
     }
 
-    const origin =
-      process.env.SITE_URL ||
-      request.headers.get('origin') ||
-      'http://localhost:3000';
-    const trackingUrl = `${origin.replace(/\/$/, '')}/p/${token}`;
+    const forwardedHost = request.headers.get('x-forwarded-host');
+    const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
+    const inferredOrigin = forwardedHost
+      ? `${forwardedProto}://${forwardedHost}`
+      : request.headers.get('origin') || 'http://localhost:3000';
+    const origin = (process.env.SITE_URL || inferredOrigin).replace(/\/$/, '');
+    const trackingUrl = `${origin}/p/${token}`;
 
     const message = formatWhatsAppShareText({
       title: property.title,

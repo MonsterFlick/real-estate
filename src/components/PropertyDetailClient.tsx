@@ -38,8 +38,8 @@ export function PropertyDetailClient({
   property,
   relatedProperties,
   trackingToken,
-  agentPhone = '+13105550148',
-  agentName = 'Elena Vance',
+  agentPhone = '+919820100148',
+  agentName = 'Aarav Deshmukh',
 }: PropertyDetailClientProps) {
   const [saved, setSaved] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -49,8 +49,15 @@ export function PropertyDetailClient({
   const [compareId, setCompareId] = useState<string>(
     relatedProperties[0]?.id || PROPERTIES[0].id,
   );
+  const [inquiryType, setInquiryType] = useState<'site_visit' | 'inquiry'>('site_visit');
+  const [visitorName, setVisitorName] = useState('');
+  const [countryCode, setCountryCode] = useState('+91');
+  const [visitorPhone, setVisitorPhone] = useState('');
   const [email, setEmail] = useState('');
   const [preferredDate, setPreferredDate] = useState('');
+  const [inquiryNotes, setInquiryNotes] = useState('');
+  const [submittingTour, setSubmittingTour] = useState(false);
+  const [tourError, setTourError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   // EMI Calculator state (INR)
@@ -248,16 +255,42 @@ export function PropertyDetailClient({
     );
   };
 
-  const handleTourSubmit = (e: React.FormEvent) => {
+  const handleTourSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-    setSubmitted(true);
-    void trackPropertyEvent({
-      token: trackingToken,
-      propertyId: property.id,
-      eventType: 'site_visit_requested',
-      metadata: { email, preferredDate },
-    });
+    if (!visitorPhone.trim()) {
+      setTourError('Please enter your mobile number.');
+      return;
+    }
+    setSubmittingTour(true);
+    setTourError(null);
+
+    try {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inquiryType,
+          name: visitorName.trim() || undefined,
+          countryCode,
+          phone: visitorPhone.trim(),
+          email: email.trim() || undefined,
+          preferredDate: preferredDate || undefined,
+          notes: inquiryNotes.trim() || undefined,
+          propertyId: property.id,
+          token: trackingToken,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setTourError(data.error || 'Could not submit request. Please try again.');
+      } else {
+        setSubmitted(true);
+      }
+    } catch {
+      setTourError('Network error submitting request.');
+    } finally {
+      setSubmittingTour(false);
+    }
   };
 
   const galleryImages = property.gallery.length > 0 ? property.gallery : [property.image];
@@ -635,76 +668,183 @@ export function PropertyDetailClient({
                       Private tour confirmed
                     </h3>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-[#78736D]">
-                      {agentName} will send architectural disclosures and showing confirmation for{' '}
-                      <span className="font-semibold text-[#141311]">{property.title}</span> to{' '}
-                      <span className="font-semibold text-[#141311]">{email}</span>.
+                      {agentName} has received your{' '}
+                      {inquiryType === 'site_visit' ? 'site visit booking' : 'inquiry'} for{' '}
+                      <span className="font-semibold text-[#141311]">{property.title}</span> and will
+                      reach out to{' '}
+                      <span className="font-semibold text-[#141311]">
+                        {countryCode} {visitorPhone}
+                      </span>
+                      .
                     </p>
                     <button
                       type="button"
                       onClick={() => setSubmitted(false)}
                       className="mt-6 text-[13.5px] font-semibold text-[#D96B27] hover:underline cursor-pointer"
                     >
-                      Schedule another time
+                      Submit another request
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={handleTourSubmit}>
                     <span className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#D96B27]">
-                      Private Showing · {agentName}
+                      Advisor · {agentName}
                     </span>
                     <h3 className="mt-2 text-[24px] font-bold tracking-[-0.02em] text-[#141311]">
-                      Experience this residence
+                      {inquiryType === 'site_visit'
+                        ? 'Book a Private Site Visit'
+                        : 'Send Property Inquiry'}
                     </h3>
-                    <p className="mt-1.5 text-[14px] text-[#78736D]">
-                      Book an in-person twilight walkthrough or chat directly with your advisor.
-                    </p>
 
-                    <div className="mt-6 space-y-4">
+                    {/* Inquiry / Site Visit Toggle */}
+                    <div className="mt-4 grid grid-cols-2 gap-1 bg-[#F7F5F2] rounded-full p-1">
+                      <button
+                        type="button"
+                        onClick={() => setInquiryType('site_visit')}
+                        className={`py-2 text-[12.5px] font-semibold rounded-full transition-colors cursor-pointer ${
+                          inquiryType === 'site_visit'
+                            ? 'bg-[#141311] text-white'
+                            : 'text-[#66615B] hover:text-[#141311]'
+                        }`}
+                      >
+                        Book Site Visit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInquiryType('inquiry')}
+                        className={`py-2 text-[12.5px] font-semibold rounded-full transition-colors cursor-pointer ${
+                          inquiryType === 'inquiry'
+                            ? 'bg-[#141311] text-white'
+                            : 'text-[#66615B] hover:text-[#141311]'
+                        }`}
+                      >
+                        General Inquiry
+                      </button>
+                    </div>
+
+                    <div className="mt-5 space-y-3.5">
                       <div>
                         <label
-                          htmlFor="tour-email"
-                          className="block text-[12.5px] font-medium text-[#141311] mb-1.5"
+                          htmlFor="tour-name"
+                          className="block text-[12px] font-medium text-[#141311] mb-1"
                         >
-                          Email address
+                          Full name *
                         </label>
                         <input
-                          id="tour-email"
-                          type="email"
+                          id="tour-name"
+                          type="text"
                           required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="you@domain.com"
-                          className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-5 py-3 text-[14px] text-[#141311] placeholder:text-[#A09A92] focus:outline-none focus:border-[#141311] transition-colors"
+                          value={visitorName}
+                          onChange={(e) => setVisitorName(e.target.value)}
+                          placeholder="e.g. Rohan Sharma"
+                          className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2.5 text-[14px] text-[#141311] placeholder:text-[#A09A92] focus:outline-none focus:border-[#141311]"
                         />
                       </div>
 
                       <div>
                         <label
-                          htmlFor="tour-date"
-                          className="block text-[12.5px] font-medium text-[#141311] mb-1.5"
+                          htmlFor="tour-phone"
+                          className="block text-[12px] font-medium text-[#141311] mb-1"
                         >
-                          Preferred date (optional)
+                          WhatsApp / Mobile number *
                         </label>
-                        <div className="relative">
+                        <div className="flex gap-2">
+                          <select
+                            aria-label="Country code"
+                            value={countryCode}
+                            onChange={(e) => setCountryCode(e.target.value)}
+                            className="w-24 shrink-0 rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-3 py-2.5 text-[13.5px] font-medium text-[#141311] focus:outline-none focus:border-[#141311]"
+                          >
+                            <option value="+91">+91</option>
+                            <option value="+971">+971</option>
+                            <option value="+1">+1</option>
+                            <option value="+44">+44</option>
+                            <option value="+65">+65</option>
+                          </select>
                           <input
-                            id="tour-date"
-                            type="date"
-                            value={preferredDate}
-                            onChange={(e) => setPreferredDate(e.target.value)}
-                            className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-5 py-3 text-[14px] text-[#141311] focus:outline-none focus:border-[#141311] transition-colors"
+                            id="tour-phone"
+                            type="tel"
+                            required
+                            value={visitorPhone}
+                            onChange={(e) => setVisitorPhone(e.target.value)}
+                            placeholder="9876543210"
+                            className="flex-1 min-w-0 rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2.5 text-[14px] text-[#141311] placeholder:text-[#A09A92] focus:outline-none focus:border-[#141311]"
                           />
-                          <Calendar className="w-4 h-4 text-[#78736D] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="tour-email"
+                          className="block text-[12px] font-medium text-[#141311] mb-1"
+                        >
+                          Email (optional)
+                        </label>
+                        <input
+                          id="tour-email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@domain.com"
+                          className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2.5 text-[14px] text-[#141311] placeholder:text-[#A09A92] focus:outline-none focus:border-[#141311]"
+                        />
+                      </div>
+
+                      {inquiryType === 'site_visit' && (
+                        <div>
+                          <label
+                            htmlFor="tour-date"
+                            className="block text-[12px] font-medium text-[#141311] mb-1"
+                          >
+                            Preferred visit date (optional)
+                          </label>
+                          <div className="relative">
+                            <input
+                              id="tour-date"
+                              type="date"
+                              value={preferredDate}
+                              onChange={(e) => setPreferredDate(e.target.value)}
+                              className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2.5 text-[14px] text-[#141311] focus:outline-none focus:border-[#141311]"
+                            />
+                            <Calendar className="w-4 h-4 text-[#78736D] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          </div>
+                        </div>
+                      )}
+
+                      <div>
+                        <label
+                          htmlFor="tour-notes"
+                          className="block text-[12px] font-medium text-[#141311] mb-1"
+                        >
+                          Notes / questions (optional)
+                        </label>
+                        <input
+                          id="tour-notes"
+                          type="text"
+                          value={inquiryNotes}
+                          onChange={(e) => setInquiryNotes(e.target.value)}
+                          placeholder="e.g. Looking for weekend evening visit"
+                          className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2.5 text-[14px] text-[#141311] placeholder:text-[#A09A92] focus:outline-none focus:border-[#141311]"
+                        />
                       </div>
                     </div>
 
-                    <div className="mt-6 space-y-3">
+                    {tourError && (
+                      <p className="mt-3 text-[12.5px] font-medium text-red-600">{tourError}</p>
+                    )}
+
+                    <div className="mt-5 space-y-2.5">
                       <motion.button
                         type="submit"
+                        disabled={submittingTour}
                         whileTap={{ scale: 0.98 }}
-                        className="w-full py-3.5 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white font-semibold text-[14.5px] transition-colors cursor-pointer"
+                        className="w-full py-3.5 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white font-semibold text-[14.5px] transition-colors cursor-pointer disabled:opacity-60"
                       >
-                        Request Private Tour
+                        {submittingTour
+                          ? 'Submitting...'
+                          : inquiryType === 'site_visit'
+                            ? 'Confirm Site Visit Request'
+                            : 'Submit Inquiry'}
                       </motion.button>
 
                       <motion.button
@@ -734,13 +874,22 @@ export function PropertyDetailClient({
               {relatedProperties.map((item) => (
                 <Link
                   key={item.id}
-                  href={`/properties/${item.id}`}
+                  href={
+                    trackingToken
+                      ? `/properties/${item.id}?t=${encodeURIComponent(trackingToken)}`
+                      : `/properties/${item.id}`
+                  }
                   onClick={() => {
                     void trackPropertyEvent({
                       token: trackingToken,
-                      propertyId: property.id,
+                      propertyId: item.id,
                       eventType: 'similar_property_viewed',
-                      metadata: { targetPropertyId: item.id },
+                      metadata: {
+                        fromPropertyId: property.id,
+                        fromTitle: property.title,
+                        targetPropertyId: item.id,
+                        targetTitle: item.title,
+                      },
                     });
                   }}
                   className="group rounded-[24px] border border-[#E8E4DE] bg-white overflow-hidden hover:border-[#141311]/25 transition-all"

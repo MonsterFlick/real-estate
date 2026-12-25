@@ -15,6 +15,7 @@ const VALID_EVENTS = new Set<TrackingEventType>([
   'similar_property_viewed',
   'whatsapp_contact_clicked',
   'site_visit_requested',
+  'inquiry_submitted',
 ]);
 
 export async function POST(request: Request) {

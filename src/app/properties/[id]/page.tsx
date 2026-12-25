@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import { PROPERTIES } from '../../../data/realEstateData';
+import { PROPERTIES, AGENTS } from '../../../data/realEstateData';
+import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { PropertyDetailClient } from '../../../components/PropertyDetailClient';
 
 export function generateStaticParams() {
@@ -11,14 +12,36 @@ export function generateStaticParams() {
 
 async function PropertyContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ t?: string }>;
 }) {
   const { id } = await params;
+  const { t: rawToken } = await searchParams;
   const property = PROPERTIES.find((p) => p.id === id);
 
   if (!property) {
     notFound();
+  }
+
+  let validToken: string | undefined;
+  let agent = AGENTS[0];
+
+  if (rawToken) {
+    const supabase = getSupabaseAdmin();
+    if (supabase) {
+      const { data: share } = await supabase
+        .from('property_shares')
+        .select('token, agent_id, revoked_at, expires_at')
+        .eq('token', rawToken)
+        .maybeSingle();
+
+      if (share && !share.revoked_at && new Date(share.expires_at).getTime() > Date.now()) {
+        validToken = share.token;
+        agent = AGENTS.find((a) => a.id === share.agent_id) || AGENTS[0];
+      }
+    }
   }
 
   const relatedProperties = PROPERTIES.filter((p) => p.id !== property.id).slice(0, 3);
@@ -27,6 +50,9 @@ async function PropertyContent({
     <PropertyDetailClient
       property={property}
       relatedProperties={relatedProperties}
+      trackingToken={validToken}
+      agentPhone={agent.phone}
+      agentName={agent.name}
     />
   );
 }
@@ -41,12 +67,14 @@ function PropertyFallback() {
 
 export default function PropertyDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ t?: string }>;
 }) {
   return (
     <Suspense fallback={<PropertyFallback />}>
-      <PropertyContent params={params} />
+      <PropertyContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

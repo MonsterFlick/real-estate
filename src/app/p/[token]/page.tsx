@@ -1,10 +1,21 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { PROPERTIES, AGENTS } from '../../../data/realEstateData';
 import { PropertyDetailClient } from '../../../components/PropertyDetailClient';
+
+async function getOrigin(): Promise<string> {
+  if (process.env.SITE_URL) {
+    return process.env.SITE_URL.replace(/\/$/, '');
+  }
+  const h = await headers();
+  const host = h.get('x-forwarded-host') || h.get('host');
+  const proto = h.get('x-forwarded-proto') || (host?.includes('localhost') ? 'http' : 'https');
+  return host ? `${proto}://${host}` : 'https://sowebuild-real-estate.vercel.app';
+}
 
 export async function generateMetadata({
   params,
@@ -12,10 +23,12 @@ export async function generateMetadata({
   params: Promise<{ token: string }>;
 }): Promise<Metadata> {
   const { token } = await params;
+  const siteUrl = await getOrigin();
   const supabase = getSupabaseAdmin();
 
   if (!supabase) {
     return {
+      metadataBase: new URL(siteUrl),
       title: 'Kanso Architectural Residence',
       description: 'View complete property details, images and floor plans.',
     };
@@ -30,22 +43,28 @@ export async function generateMetadata({
   const property = PROPERTIES.find((p) => p.id === share?.property_id);
   if (!property) {
     return {
+      metadataBase: new URL(siteUrl),
       title: 'Shared Residence | Kanso',
       description: 'Architectural property details and private viewing.',
     };
   }
 
-  const siteUrl = process.env.SITE_URL || 'http://localhost:3000';
   const imageUrl = property.image.startsWith('http')
     ? property.image
-    : `${siteUrl.replace(/\/$/, '')}${property.image}`;
+    : `${siteUrl}${property.image}`;
+  const pageUrl = `${siteUrl}/p/${token}`;
+  const shortDesc = `${property.configuration} | ${property.sqft.toLocaleString('en-IN')} sq. ft. | ${property.location}`;
 
   return {
-    title: `${property.title} — ${property.price} | Kanso`,
-    description: `${property.configuration} · ${property.sqft.toLocaleString()} sq. ft. · ${property.location}. ${property.description}`,
+    metadataBase: new URL(siteUrl),
+    title: `${property.title} - ${property.price} | Kanso`,
+    description: `${shortDesc}. ${property.description}`,
     openGraph: {
-      title: `🏡 ${property.title} (${property.price})`,
-      description: `${property.configuration} · ${property.sqft.toLocaleString()} sq. ft. · ${property.location}`,
+      type: 'website',
+      url: pageUrl,
+      siteName: 'Kanso',
+      title: `${property.title} (${property.price})`,
+      description: shortDesc,
       images: [
         {
           url: imageUrl,
@@ -54,6 +73,12 @@ export async function generateMetadata({
           alt: property.title,
         },
       ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${property.title} (${property.price})`,
+      description: shortDesc,
+      images: [imageUrl],
     },
   };
 }
