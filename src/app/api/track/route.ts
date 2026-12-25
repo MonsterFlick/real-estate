@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { getScoreDelta, type TrackingEventType } from '../../../lib/scoring';
+import { demoTrackEvent } from '../../../lib/demoStore';
 
 const VALID_EVENTS = new Set<TrackingEventType>([
   'property_opened',
@@ -18,11 +19,6 @@ const VALID_EVENTS = new Set<TrackingEventType>([
 ]);
 
 export async function POST(request: Request) {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, unconfigured: true }, { status: 202 });
-  }
-
   try {
     const body = await request.json();
     const token = String(body.token || '');
@@ -39,7 +35,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid token or eventType.' }, { status: 400 });
     }
 
-    // 1. Validate active share link
+    const supabase = getSupabaseAdmin();
+
+    // Demo fallback when Supabase is not configured
+    if (!supabase) {
+      const result = demoTrackEvent({
+        token,
+        eventType,
+        propertyId,
+        fingerprintId,
+        sessionId: clientSessionId,
+        userAgent: request.headers.get('user-agent'),
+        metadata,
+      });
+      if (result.status !== 200) {
+        return NextResponse.json({ error: result.error }, { status: result.status });
+      }
+      return NextResponse.json({ ok: true, demoMode: true, ...result });
+    }
+
+    // Supabase mode
     const { data: share } = await supabase
       .from('property_shares')
       .select('*')
@@ -56,7 +71,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Share link expired or revoked.' }, { status: 410 });
     }
 
-    // 2. Resolve or create visitor session & detect returning visitor
     let sessionId = clientSessionId;
     let isReturningVisit = false;
 
@@ -81,7 +95,6 @@ export async function POST(request: Request) {
     }
 
     if (!sessionId) {
-      // Check if this lead or fingerprint has prior sessions
       let priorCount = 0;
       if (fingerprintId) {
         const { count } = await supabase
@@ -119,7 +132,6 @@ export async function POST(request: Request) {
       sessionId = newSession.id;
     }
 
-    // 3. Calculate deduplicated score delta for this session
     const { data: sessionEvents } = await supabase
       .from('tracking_events')
       .select('event_type, score_delta')
@@ -130,7 +142,6 @@ export async function POST(request: Request) {
 
     const scoreDelta = getScoreDelta(effectiveEvent, sessionEvents ?? []);
 
-    // 4. Insert tracking event
     await supabase.from('tracking_events').insert({
       session_id: sessionId,
       share_id: share.id,
@@ -144,7 +155,6 @@ export async function POST(request: Request) {
       score_delta: scoreDelta,
     });
 
-    // 5. Update share open counters if property_opened / returning_visit
     if (effectiveEvent === 'property_opened' || effectiveEvent === 'returning_visit') {
       await supabase
         .from('property_shares')
@@ -155,7 +165,6 @@ export async function POST(request: Request) {
         .eq('id', share.id);
     }
 
-    // 6. Update lead's interest_score and last_active_at
     const { data: lead } = await supabase
       .from('leads')
       .select('interest_score')

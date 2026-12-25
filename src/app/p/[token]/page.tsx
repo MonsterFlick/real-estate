@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
+import { demoGetShareByToken } from '../../../lib/demoStore';
 import { PROPERTIES, AGENTS } from '../../../data/realEstateData';
 import { PropertyDetailClient } from '../../../components/PropertyDetailClient';
 
@@ -14,20 +15,19 @@ export async function generateMetadata({
   const { token } = await params;
   const supabase = getSupabaseAdmin();
 
+  let propertyId: string | undefined;
   if (!supabase) {
-    return {
-      title: 'Kanso Architectural Residence',
-      description: 'View complete property details, images and floor plans.',
-    };
+    propertyId = demoGetShareByToken(token)?.property_id;
+  } else {
+    const { data: share } = await supabase
+      .from('property_shares')
+      .select('property_id')
+      .eq('token', token)
+      .maybeSingle();
+    propertyId = share?.property_id;
   }
 
-  const { data: share } = await supabase
-    .from('property_shares')
-    .select('property_id')
-    .eq('token', token)
-    .maybeSingle();
-
-  const property = PROPERTIES.find((p) => p.id === share?.property_id);
+  const property = PROPERTIES.find((p) => p.id === propertyId);
   if (!property) {
     return {
       title: 'Shared Residence | Kanso',
@@ -100,15 +100,15 @@ async function TrackedPropertyContent({
   const { token } = await params;
   const supabase = getSupabaseAdmin();
 
-  if (!supabase) {
-    return <InvalidShareNotice reason="unconfigured" />;
-  }
-
-  const { data: share } = await supabase
-    .from('property_shares')
-    .select('*')
-    .eq('token', token)
-    .maybeSingle();
+  const share = supabase
+    ? (
+        await supabase
+          .from('property_shares')
+          .select('*')
+          .eq('token', token)
+          .maybeSingle()
+      ).data
+    : demoGetShareByToken(token);
 
   if (!share) {
     return <InvalidShareNotice reason="missing" />;

@@ -3,19 +3,9 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { PROPERTIES, AGENTS } from '../../../data/realEstateData';
 import { formatWhatsAppShareText, normalizePhone } from '../../../lib/scoring';
+import { demoCreateShare, demoPatchShare } from '../../../lib/demoStore';
 
 export async function POST(request: Request) {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) {
-    return NextResponse.json(
-      {
-        error:
-          'Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to .env.local.',
-      },
-      { status: 503 },
-    );
-  }
-
   try {
     const body = await request.json();
     const rawPhone = String(body.phone || '');
@@ -34,7 +24,45 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid propertyId.' }, { status: 404 });
     }
 
-    // 1. Upsert Lead by phone number
+    const origin =
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      request.headers.get('origin') ||
+      'http://localhost:3000';
+
+    const supabase = getSupabaseAdmin();
+
+    // Demo fallback when Supabase env vars are not set (e.g. Vercel preview)
+    if (!supabase) {
+      const { share, leadId } = demoCreateShare({
+        phone,
+        name,
+        propertyId: property.id,
+        agentId,
+        expiryDays,
+      });
+      const trackingUrl = `${origin.replace(/\/$/, '')}/p/${share.token}`;
+      const message = formatWhatsAppShareText({
+        title: property.title,
+        price: property.price,
+        configuration: property.configuration,
+        sqft: property.sqft,
+        location: property.location,
+        trackingUrl,
+      });
+      const waPhone = phone.replace(/[^\d]/g, '');
+      const whatsappUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
+
+      return NextResponse.json({
+        demoMode: true,
+        share,
+        leadId,
+        trackingUrl,
+        message,
+        whatsappUrl,
+      });
+    }
+
+    // Supabase mode
     const { data: existingLead } = await supabase
       .from('leads')
       .select('*')
@@ -57,7 +85,6 @@ export async function POST(request: Request) {
       await supabase.from('leads').update({ name }).eq('id', leadId);
     }
 
-    // 2. Generate cryptographically secure URL-safe token
     const token = randomBytes(16).toString('base64url');
     const expiresAt = new Date(Date.now() + expiryDays * 24 * 60 * 60 * 1000).toISOString();
 
@@ -77,12 +104,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: shareErr?.message || 'Failed to create share link.' }, { status: 500 });
     }
 
-    const origin =
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      request.headers.get('origin') ||
-      'http://localhost:3000';
     const trackingUrl = `${origin.replace(/\/$/, '')}/p/${token}`;
-
     const message = formatWhatsAppShareText({
       title: property.title,
       price: property.price,
@@ -91,7 +113,6 @@ export async function POST(request: Request) {
       location: property.location,
       trackingUrl,
     });
-
     const waPhone = phone.replace(/[^\d]/g, '');
     const whatsappUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
 
@@ -111,18 +132,22 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) {
-    return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });
-  }
-
   try {
     const body = await request.json();
     const shareId = String(body.shareId || '');
-    const action = String(body.action || '');
+    const action = String(body.action || '') as 'revoke' | 'extend';
+    const days = Math.min(Math.max(Number(body.days || 30), 1), 365);
 
-    if (!shareId) {
-      return NextResponse.json({ error: 'shareId is required.' }, { status: 400 });
+    if (!shareId || (action !== 'revoke' && action !== 'extend')) {
+      return NextResponse.json({ error: 'Valid shareId and action are required.' }, { status: 400 });
+    }
+
+    const supabase = getSupabaseAdmin();
+
+    if (!supabase) {
+      const share = demoPatchShare(shareId, action, days);
+      if (!share) return NextResponse.json({ error: 'Share not found.' }, { status: 404 });
+      return NextResponse.json({ demoMode: true, share });
     }
 
     if (action === 'revoke') {
@@ -136,20 +161,15 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ share: data });
     }
 
-    if (action === 'extend') {
-      const days = Math.min(Math.max(Number(body.days || 30), 1), 365);
-      const newExpiry = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
-      const { data, error } = await supabase
-        .from('property_shares')
-        .update({ expires_at: newExpiry, revoked_at: null })
-        .eq('id', shareId)
-        .select('*')
-        .single();
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-      return NextResponse.json({ share: data });
-    }
-
-    return NextResponse.json({ error: 'Unsupported action.' }, { status: 400 });
+    const newExpiry = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+    const { data, error } = await supabase
+      .from('property_shares')
+      .update({ expires_at: newExpiry, revoked_at: null })
+      .eq('id', shareId)
+      .select('*')
+      .single();
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ share: data });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Unexpected server error.' },

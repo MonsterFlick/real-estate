@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '../../../../lib/supabaseAdmin';
+import { demoGetHydratedLeads } from '../../../../lib/demoStore';
 
 export async function GET() {
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     return NextResponse.json({
-      configured: false,
-      leads: [],
-      message:
-        'Supabase env vars missing. Copy .env.example to .env.local and run supabase/schema.sql.',
+      configured: true,
+      demoMode: true,
+      leads: demoGetHydratedLeads(),
     });
   }
 
@@ -48,6 +48,7 @@ export async function GET() {
 
     return NextResponse.json({
       configured: true,
+      demoMode: false,
       leads: hydratedLeads,
     });
   } catch (err) {
