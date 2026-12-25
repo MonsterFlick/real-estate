@@ -12,6 +12,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Search,
   Trash2,
   UserCheck,
   X,
@@ -114,6 +115,7 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
   // Share Property Modal
   const [shareOpen, setShareOpen] = useState(false);
   const [propertyId, setPropertyId] = useState(PROPERTIES[0].id);
+  const [propertySearch, setPropertySearch] = useState('');
   const [agentId, setAgentId] = useState(AGENTS[0].id);
   const [expiryDays, setExpiryDays] = useState(30);
   const [sharing, setSharing] = useState(false);
@@ -323,6 +325,15 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
   const generatedProp =
     properties.find((p) => p.id === generatedShare?.propertyId) || properties[0];
 
+  const shareQuery = propertySearch.trim().toLowerCase();
+  const filteredShareProperties = shareQuery
+    ? properties.filter((p) =>
+        `${p.title} ${p.location} ${p.type} ${p.price} ${p.configuration}`
+          .toLowerCase()
+          .includes(shareQuery),
+      )
+    : properties;
+
   return (
     <div className="max-w-[1200px] mx-auto px-5 sm:px-8 lg:px-10 py-8 space-y-8">
       {/* Top Bar */}
@@ -367,6 +378,7 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
             onClick={() => {
               setGeneratedShare(null);
               setShareError(null);
+              setPropertySearch('');
               setShareOpen(true);
             }}
             className="inline-flex items-center gap-2 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white px-5 py-2 text-[13.5px] font-semibold cursor-pointer"
@@ -684,23 +696,31 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-[28px] bg-white p-6 sm:p-8 shadow-2xl border border-[#E8E4DE] max-h-[92vh] overflow-y-auto"
+            className="w-full max-w-xl rounded-[28px] bg-white shadow-2xl border border-[#E8E4DE] max-h-[88vh] overflow-hidden flex flex-col"
           >
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-[20px] font-bold">
-                Share with {lead.name || lead.phone}
-              </h2>
+            {/* Fixed Header */}
+            <div className="shrink-0 flex items-center justify-between gap-4 px-6 py-5 border-b border-[#E8E4DE]">
+              <div className="min-w-0">
+                <h2 className="text-[19px] font-bold truncate">
+                  Share with {lead.name || lead.phone}
+                </h2>
+                <p className="text-[12px] text-[#78736D] mt-0.5">
+                  {generatedShare
+                    ? 'Ready to send on WhatsApp'
+                    : `Search across ${properties.length} properties`}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShareOpen(false)}
-                className="w-9 h-9 rounded-full bg-[#F7F5F2] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 shrink-0 rounded-full bg-[#F7F5F2] hover:bg-[#EAE5DD] flex items-center justify-center cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {generatedShare ? (
-              <div className="space-y-4">
+              <div className="flex-1 min-h-0 overflow-y-auto kanso-scroll p-6 space-y-4">
                 <div className="rounded-[20px] bg-[#ECE5DD] p-4 space-y-2.5">
                   <div className="rounded-[14px] bg-white overflow-hidden border border-black/5 shadow-sm flex gap-3 p-2.5">
                     <img
@@ -756,50 +776,122 @@ export function CrmLeadDetailClient({ leadId }: { leadId: string }) {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleCreateShare} className="space-y-4">
-                <div>
-                  <label className="block text-[12px] font-semibold mb-1">Property</label>
-                  <CustomSelect
-                    ariaLabel="Select property"
-                    value={propertyId}
-                    onChange={setPropertyId}
-                    options={properties.map((p) => ({
-                      value: p.id,
-                      label: p.title,
-                      sublabel: `${p.price} · ${p.location}`,
-                    }))}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[12px] font-semibold mb-1">Sharing Advisor</label>
-                    <CustomSelect
-                      ariaLabel="Sharing advisor"
-                      value={agentId}
-                      onChange={setAgentId}
-                      options={agents.map((a) => ({ value: a.id, label: a.name }))}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[12px] font-semibold mb-1">Expiry (days)</label>
+              <form onSubmit={handleCreateShare} className="flex-1 min-h-0 flex flex-col">
+                {/* Search Bar */}
+                <div className="shrink-0 px-6 pt-4 pb-3 space-y-2">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#78736D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
-                      type="number"
-                      min={1}
-                      max={365}
-                      value={expiryDays}
-                      onChange={(e) => setExpiryDays(Number(e.target.value))}
-                      className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] px-4 py-2.5 text-[14px]"
+                      type="text"
+                      autoFocus
+                      value={propertySearch}
+                      onChange={(e) => setPropertySearch(e.target.value)}
+                      placeholder="Search by title, city, type, or price..."
+                      className="w-full rounded-full border border-[#E8E4DE] bg-[#F7F5F2] pl-10 pr-9 py-2.5 text-[13.5px] outline-none focus:border-[#D96B27] focus:bg-white transition-colors"
                     />
+                    {propertySearch && (
+                      <button
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={() => setPropertySearch('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#78736D] hover:text-[#141311] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
-                {shareError && <p className="text-[13px] text-red-600">{shareError}</p>}
-                <button
-                  type="submit"
-                  disabled={sharing}
-                  className="w-full py-3.5 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white font-semibold text-[14px] cursor-pointer disabled:opacity-60"
-                >
-                  {sharing ? 'Generating...' : 'Generate Tracked WhatsApp Link'}
-                </button>
+
+                {/* Inset Scrollable Property Picker (built for 100+ listings) */}
+                <div className="flex-1 min-h-[200px] max-h-[340px] overflow-y-auto kanso-scroll px-6 py-1 space-y-2">
+                  {filteredShareProperties.length === 0 ? (
+                    <div className="py-10 text-center text-[13px] text-[#78736D]">
+                      No properties match &ldquo;{propertySearch}&rdquo;.
+                    </div>
+                  ) : (
+                    filteredShareProperties.map((p) => {
+                      const selected = p.id === propertyId;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setPropertyId(p.id)}
+                          className={`w-full text-left flex items-center gap-3 rounded-2xl p-2.5 border transition-all cursor-pointer ${
+                            selected
+                              ? 'border-[#D96B27] bg-[#FBF3EE] shadow-[0_0_0_1px_rgba(217,107,39,0.2)]'
+                              : 'border-[#E8E4DE] bg-white hover:border-[#141311]/30'
+                          }`}
+                        >
+                          <img
+                            src={p.image}
+                            alt={p.title}
+                            className="w-14 h-12 rounded-xl object-cover shrink-0 bg-[#141311]"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-[13.5px] text-[#141311] truncate">
+                                {p.title}
+                              </span>
+                              <span className="text-[12.5px] font-bold text-[#D96B27] shrink-0 tabular-nums">
+                                {p.price}
+                              </span>
+                            </div>
+                            <p className="text-[11.5px] text-[#78736D] truncate mt-0.5">
+                              {p.location} · {p.configuration}
+                            </p>
+                          </div>
+                          <span
+                            className={`w-5 h-5 shrink-0 rounded-full flex items-center justify-center border ${
+                              selected
+                                ? 'bg-[#D96B27] border-[#D96B27] text-white'
+                                : 'border-[#D5CFC7]'
+                            }`}
+                          >
+                            {selected && <Check className="w-3 h-3 stroke-[3]" />}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Fixed Footer */}
+                <div className="shrink-0 px-6 py-4 border-t border-[#E8E4DE] bg-[#FBF9F6] space-y-3 mt-2">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11.5px] font-semibold text-[#5C5751] mb-1">
+                        Sharing Advisor
+                      </label>
+                      <CustomSelect
+                        ariaLabel="Sharing advisor"
+                        value={agentId}
+                        onChange={setAgentId}
+                        options={agents.map((a) => ({ value: a.id, label: a.name }))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11.5px] font-semibold text-[#5C5751] mb-1">
+                        Expiry (days)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={365}
+                        value={expiryDays}
+                        onChange={(e) => setExpiryDays(Number(e.target.value))}
+                        className="w-full rounded-full border border-[#E8E4DE] bg-white px-4 py-2.5 text-[13.5px] tabular-nums outline-none focus:border-[#D96B27]"
+                      />
+                    </div>
+                  </div>
+                  {shareError && <p className="text-[12.5px] text-red-600">{shareError}</p>}
+                  <button
+                    type="submit"
+                    disabled={sharing || !propertyId}
+                    className="w-full py-3 rounded-full bg-[#D96B27] hover:bg-[#C25A1A] text-white font-semibold text-[14px] cursor-pointer disabled:opacity-60 transition-colors"
+                  >
+                    {sharing ? 'Generating...' : 'Generate Tracked WhatsApp Link'}
+                  </button>
+                </div>
               </form>
             )}
           </div>

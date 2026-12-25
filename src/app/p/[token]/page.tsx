@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
 import { AGENTS } from '../../../data/realEstateData';
 import { getAllAgents, getAllProperties, getPropertyById } from '../../../lib/propertiesServer';
+import { resolveOgImageUrl } from '../../../lib/ogImage';
 import { PropertyDetailClient } from '../../../components/PropertyDetailClient';
 
 async function getOrigin(): Promise<string> {
@@ -50,9 +51,7 @@ export async function generateMetadata({
     };
   }
 
-  const imageUrl = property.image.startsWith('http')
-    ? property.image
-    : `${siteUrl}${property.image}`;
+  const imageUrl = resolveOgImageUrl(property.image, siteUrl);
   const pageUrl = `${siteUrl}/p/${token}`;
   const shortDesc = `${property.configuration} | ${property.sqft.toLocaleString('en-IN')} sq. ft. | ${property.location}`;
 
@@ -69,6 +68,8 @@ export async function generateMetadata({
       images: [
         {
           url: imageUrl,
+          secureUrl: imageUrl,
+          type: 'image/jpeg',
           width: 1200,
           height: 630,
           alt: property.title,

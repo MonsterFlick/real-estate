@@ -108,9 +108,9 @@ export function CrmPropertiesClient() {
           return (
             <div
               key={prop.id}
-              className="h-full rounded-[26px] border border-[#E8E4DE] bg-white overflow-hidden flex flex-col"
+              className="h-full min-w-0 rounded-[26px] border border-[#E8E4DE] bg-white overflow-hidden flex flex-col"
             >
-              <div className="relative aspect-[16/10] bg-[#141311]">
+              <div className="relative shrink-0 aspect-[16/10] w-full bg-[#141311] overflow-hidden">
                 <img src={prop.image} alt={prop.title} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
                 <span className="absolute top-3 left-3 bg-[#141311]/85 text-white text-[11px] font-semibold px-3 py-1 rounded-full">
@@ -132,8 +132,8 @@ export function CrmPropertiesClient() {
                 </span>
               </div>
 
-              <div className="p-5 flex-1 flex flex-col">
-                <h3 title={prop.title} className="text-[18px] font-bold text-[#141311] truncate">
+              <div className="p-5 flex-1 min-w-0 overflow-hidden flex flex-col">
+                <h3 title={prop.title} className="text-[18px] font-bold text-[#141311] truncate whitespace-nowrap">
                   {prop.title}
                 </h3>
                 <p className="text-[13px] text-[#78736D] mt-0.5 truncate">

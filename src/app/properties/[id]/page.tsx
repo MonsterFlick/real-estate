@@ -1,9 +1,72 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { PROPERTIES, AGENTS } from '../../../data/realEstateData';
 import { getAllAgents, getAllProperties, getPropertyById } from '../../../lib/propertiesServer';
 import { getSupabaseAdmin } from '../../../lib/supabaseAdmin';
+import { resolveOgImageUrl } from '../../../lib/ogImage';
 import { PropertyDetailClient } from '../../../components/PropertyDetailClient';
+
+async function getOrigin(): Promise<string> {
+  if (process.env.SITE_URL) {
+    return process.env.SITE_URL.replace(/\/$/, '');
+  }
+  const h = await headers();
+  const host = h.get('x-forwarded-host') || h.get('host');
+  const proto = h.get('x-forwarded-proto') || (host?.includes('localhost') ? 'http' : 'https');
+  return host ? `${proto}://${host}` : 'https://sowebuild-real-estate.vercel.app';
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const siteUrl = await getOrigin();
+  const property = await getPropertyById(id);
+
+  if (!property) {
+    return {
+      metadataBase: new URL(siteUrl),
+      title: 'Residence Not Found | Kanso',
+    };
+  }
+
+  const imageUrl = resolveOgImageUrl(property.image, siteUrl);
+  const pageUrl = `${siteUrl}/properties/${property.id}`;
+  const shortDesc = `${property.configuration} | ${property.sqft.toLocaleString('en-IN')} sq. ft. | ${property.location}`;
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title: `${property.title} - ${property.price} | Kanso`,
+    description: `${shortDesc}. ${property.description}`,
+    openGraph: {
+      type: 'website',
+      url: pageUrl,
+      siteName: 'Kanso',
+      title: `${property.title} (${property.price})`,
+      description: shortDesc,
+      images: [
+        {
+          url: imageUrl,
+          secureUrl: imageUrl,
+          type: 'image/jpeg',
+          width: 1200,
+          height: 630,
+          alt: property.title,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${property.title} (${property.price})`,
+      description: shortDesc,
+      images: [imageUrl],
+    },
+  };
+}
 
 export function generateStaticParams() {
   return PROPERTIES.map((property) => ({

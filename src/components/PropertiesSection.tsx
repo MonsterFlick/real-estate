@@ -137,10 +137,10 @@ export function PropertiesSection({
                       delay: Math.min(index * 0.09, 0.36),
                       ease: EXPO_EASE,
                     }}
-                    className="group h-full rounded-[28px] border border-[#E8E4DE] bg-white overflow-hidden smooth-corner hover:border-[#141311]/25 hover:shadow-[0_24px_50px_-20px_rgba(20,19,17,0.14)] transition-all duration-300 flex flex-col"
+                    className="group h-full min-w-0 rounded-[28px] border border-[#E8E4DE] bg-white overflow-hidden smooth-corner hover:border-[#141311]/25 hover:shadow-[0_24px_50px_-20px_rgba(20,19,17,0.14)] transition-all duration-300 flex flex-col"
                   >
                     {/* Image Container */}
-                    <div className="relative aspect-[4/3] overflow-hidden bg-[#141311]">
+                    <div className="relative shrink-0 aspect-[4/3] w-full overflow-hidden bg-[#141311]">
                       <img
                         src={property.image}
                         alt={property.title}
@@ -182,13 +182,13 @@ export function PropertiesSection({
                     </div>
 
                     {/* Card Body */}
-                    <div className="p-6 flex-1 flex flex-col">
+                    <div className="p-6 flex-1 min-w-0 overflow-hidden flex flex-col">
                       <div className="min-w-0">
-                        <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center justify-between gap-3 min-w-0">
                           <Link
                             href={`/properties/${property.id}`}
                             title={property.title}
-                            className="flex-1 min-w-0 truncate text-[19px] font-bold tracking-[-0.015em] text-[#141311] hover:text-[#D96B27] leading-snug transition-colors"
+                            className="flex-1 min-w-0 truncate whitespace-nowrap text-[19px] font-bold tracking-[-0.015em] text-[#141311] hover:text-[#D96B27] leading-snug transition-colors"
                           >
                             {property.title}
                           </Link>
