@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from './supabaseAdmin';
 import { PROPERTIES, AGENTS, type Property, type AgentProfile } from '../data/realEstateData';
+import { normalizeLandmarks } from './landmarks';
 
 export function mapRowToProperty(row: Record<string, unknown>): Property {
   const image = String(row.image || '/images/hero-villa.jpg');
@@ -26,6 +27,16 @@ export function mapRowToProperty(row: Record<string, unknown>): Property {
     possessionStatus: String(row.possession_status || 'Ready to Move'),
     listingStatus: (row.listing_status as Property['listingStatus']) || 'available',
     isFeatured: Boolean(row.is_featured),
+    latitude:
+      row.latitude !== null && row.latitude !== undefined && Number.isFinite(Number(row.latitude))
+        ? Number(row.latitude)
+        : null,
+    longitude:
+      row.longitude !== null && row.longitude !== undefined && Number.isFinite(Number(row.longitude))
+        ? Number(row.longitude)
+        : null,
+    googleMapsUrl: row.google_maps_url ? String(row.google_maps_url) : null,
+    nearbyLandmarks: normalizeLandmarks(row.nearby_landmarks),
     tag: String(row.tag || 'Featured'),
     description: String(row.description || ''),
     architect: String(row.architect || 'Kanso Studio'),

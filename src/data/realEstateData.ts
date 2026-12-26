@@ -1,5 +1,26 @@
 export type ListingCategory = 'Buy' | 'Rent' | 'Sell';
 
+export type LandmarkCategory =
+  | 'market'
+  | 'railway'
+  | 'bus'
+  | 'metro'
+  | 'hospital'
+  | 'school'
+  | 'airport'
+  | 'mall'
+  | 'park';
+
+export interface NearbyLandmark {
+  id: string;
+  category: LandmarkCategory;
+  name: string;
+  distance: string;
+  travelTime?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
 export interface Property {
   id: string;
   title: string;
@@ -25,6 +46,10 @@ export interface Property {
   possessionStatus?: string;
   listingStatus?: 'available' | 'sold' | 'draft';
   isFeatured?: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
+  googleMapsUrl?: string | null;
+  nearbyLandmarks?: NearbyLandmark[];
   tag: string;
   description: string;
   architect: string;
@@ -75,6 +100,16 @@ export const PROPERTIES: Property[] = [
       },
     ],
     tag: 'Oceanfront',
+    latitude: 18.6414,
+    longitude: 72.8722,
+    googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=18.6414,72.8722',
+    nearbyLandmarks: [
+      { id: 'al-1', category: 'market', name: 'Alibaug Main Market', distance: '1.4 km', travelTime: '5 min drive', latitude: 18.6462, longitude: 72.8768 },
+      { id: 'al-2', category: 'bus', name: 'Alibaug ST Bus Stand', distance: '1.9 km', travelTime: '7 min drive', latitude: 18.6518, longitude: 72.8794 },
+      { id: 'al-3', category: 'park', name: 'Varsoli Beach', distance: '2.1 km', travelTime: '8 min drive', latitude: 18.6579, longitude: 72.8634 },
+      { id: 'al-4', category: 'hospital', name: 'Civil Hospital Alibaug', distance: '2.4 km', travelTime: '9 min drive', latitude: 18.6441, longitude: 72.8851 },
+      { id: 'al-5', category: 'railway', name: 'Pen Railway Station', distance: '28.5 km', travelTime: '45 min drive', latitude: 18.7381, longitude: 73.0912 },
+    ],
     description:
       'Cantilevered board-formed concrete and floor-to-ceiling low-iron glass perched above the Konkan coast, featuring warm Burma teak soffits and a zero-edge horizon pool.',
     architect: 'Studio Kengo & Partners',

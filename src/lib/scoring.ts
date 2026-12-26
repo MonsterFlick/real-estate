@@ -30,7 +30,9 @@ export type TrackingEventType =
   | 'similar_property_viewed'
   | 'whatsapp_contact_clicked'
   | 'site_visit_requested'
-  | 'inquiry_submitted';
+  | 'inquiry_submitted'
+  | 'map_opened'
+  | 'directions_clicked';
 
 const BASE_EVENT_SCORES: Record<TrackingEventType, number> = {
   property_opened: 10,
@@ -46,6 +48,8 @@ const BASE_EVENT_SCORES: Record<TrackingEventType, number> = {
   whatsapp_contact_clicked: 25,
   site_visit_requested: 25,
   inquiry_submitted: 20,
+  map_opened: 10,
+  directions_clicked: 15,
 };
 
 export function getScoreDelta(

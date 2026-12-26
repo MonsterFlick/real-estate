@@ -80,6 +80,8 @@ const EVENT_LABELS: Record<string, string> = {
   whatsapp_contact_clicked: 'Clicked WhatsApp advisor contact',
   site_visit_requested: 'Booked private site visit',
   inquiry_submitted: 'Submitted property inquiry',
+  map_opened: 'Explored location & map preview',
+  directions_clicked: 'Opened Google Maps directions',
 };
 
 const COUNTRY_CODES = ['+91', '+971', '+1', '+44', '+65'];

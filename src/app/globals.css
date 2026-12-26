@@ -98,3 +98,18 @@
 .kanso-scroll::-webkit-scrollbar-thumb:hover {
   background: #9f988f;
 }
+
+/* Kanso-styled Leaflet tooltips */
+.kanso-map-tooltip.leaflet-tooltip {
+  background: #ffffff;
+  color: #141311;
+  border: 1px solid #e8e4de;
+  border-radius: 14px;
+  padding: 7px 11px;
+  box-shadow: 0 12px 28px -10px rgba(20, 19, 17, 0.25);
+  font-family: var(--font-sans);
+}
+
+.kanso-map-tooltip.leaflet-tooltip-top::before {
+  border-top-color: #ffffff;
+}

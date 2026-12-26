@@ -322,3 +322,23 @@ begin
     alter publication supabase_realtime add table public.tracking_events;
   end if;
 end $$;
+
+-- 11. MAPS, LOCATION PIN & NEARBY LANDMARKS (Idempotent)
+alter table public.properties add column if not exists latitude double precision;
+alter table public.properties add column if not exists longitude double precision;
+alter table public.properties add column if not exists google_maps_url text;
+alter table public.properties add column if not exists nearby_landmarks jsonb default '[]'::jsonb;
+
+update public.properties
+set
+  latitude = 18.6414,
+  longitude = 72.8722,
+  google_maps_url = 'https://www.google.com/maps/search/?api=1&query=18.6414,72.8722',
+  nearby_landmarks = '[
+    {"id":"al-1","category":"market","name":"Alibaug Main Market","distance":"1.4 km","travelTime":"5 min drive","latitude":18.6462,"longitude":72.8768},
+    {"id":"al-2","category":"bus","name":"Alibaug ST Bus Stand","distance":"1.9 km","travelTime":"7 min drive","latitude":18.6518,"longitude":72.8794},
+    {"id":"al-3","category":"park","name":"Varsoli Beach","distance":"2.1 km","travelTime":"8 min drive","latitude":18.6579,"longitude":72.8634},
+    {"id":"al-4","category":"hospital","name":"Civil Hospital Alibaug","distance":"2.4 km","travelTime":"9 min drive","latitude":18.6441,"longitude":72.8851},
+    {"id":"al-5","category":"railway","name":"Pen Railway Station","distance":"28.5 km","travelTime":"45 min drive","latitude":18.7381,"longitude":73.0912}
+  ]'::jsonb
+where id = 'pacific-cliff-pavilion' and latitude is null;

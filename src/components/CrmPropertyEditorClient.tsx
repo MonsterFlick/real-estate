@@ -8,6 +8,7 @@ import type { Property } from '../data/realEstateData';
 import { CustomSelect } from './CustomSelect';
 import FileUploadZone from './FileUploadZone';
 import ConfirmModal from './ConfirmModal';
+import { CrmLocationSection } from './CrmLocationSection';
 import { useToast } from './ToastProvider';
 
 interface CrmPropertyEditorClientProps {
@@ -39,6 +40,10 @@ const DEFAULT_PROPERTY: Property = {
   possessionStatus: 'Ready to Move',
   listingStatus: 'available',
   isFeatured: false,
+  latitude: null,
+  longitude: null,
+  googleMapsUrl: null,
+  nearbyLandmarks: [],
   tag: 'Featured',
   description: '',
   architect: 'Kanso Studio',
@@ -78,6 +83,7 @@ export default function CrmPropertyEditorClient({
             gallery: p.gallery?.length ? p.gallery : p.image ? [p.image] : [],
             floorPlanSpecs: p.floorPlanSpecs || [],
             floorPlanUrls: p.floorPlanUrls || [],
+            nearbyLandmarks: p.nearbyLandmarks || [],
           });
         }
       } catch {
@@ -577,6 +583,17 @@ export default function CrmPropertyEditorClient({
           </div>
         )}
       </section>
+
+      {/* Section 5: Location & Nearby Landmarks (2 Optional Options) */}
+      <CrmLocationSection
+        title={form.title}
+        location={form.location}
+        latitude={form.latitude}
+        longitude={form.longitude}
+        googleMapsUrl={form.googleMapsUrl}
+        landmarks={form.nearbyLandmarks || []}
+        onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
+      />
 
       <ConfirmModal
         open={confirmDeleteOpen}

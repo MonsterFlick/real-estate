@@ -27,6 +27,9 @@ import { formatWhatsAppShareText } from '../lib/scoring';
 import { CustomSelect } from './CustomSelect';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import FloatingWhatsAppButton from './FloatingWhatsAppButton';
+import { PropertyLocationMapLoader } from './PropertyLocationMapLoader';
+import { LandmarkIcon } from './LandmarkIcon';
+import { buildGoogleMapsLink, getLandmarkMeta, hasLocationData } from '../lib/landmarks';
 
 interface PropertyDetailClientProps {
   property: Property;
@@ -45,9 +48,13 @@ export function PropertyDetailClient({
 }: PropertyDetailClientProps) {
   const [saved, setSaved] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [activeTab, setActiveTab] = useState<'overview' | 'floorplan' | 'emi' | 'compare'>(
-    'overview',
-  );
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'floorplan' | 'location' | 'emi' | 'compare'
+  >('overview');
+  const [activeLandmarkId, setActiveLandmarkId] = useState<string | null>(null);
+  const locationAvailable = hasLocationData(property);
+  const landmarks = property.nearbyLandmarks || [];
+  const googleMapsLink = buildGoogleMapsLink(property);
   const [compareId, setCompareId] = useState<string>(
     relatedProperties[0]?.id || PROPERTIES[0].id,
   );
@@ -151,13 +158,21 @@ export function PropertyDetailClient({
     });
   };
 
-  const handleTabSwitch = (tab: 'overview' | 'floorplan' | 'emi' | 'compare') => {
+  const handleTabSwitch = (
+    tab: 'overview' | 'floorplan' | 'location' | 'emi' | 'compare',
+  ) => {
     setActiveTab(tab);
     if (tab === 'floorplan') {
       void trackPropertyEvent({
         token: trackingToken,
         propertyId: property.id,
         eventType: 'floor_plan_viewed',
+      });
+    } else if (tab === 'location') {
+      void trackPropertyEvent({
+        token: trackingToken,
+        propertyId: property.id,
+        eventType: 'map_opened',
       });
     } else if (tab === 'emi' && !emiTrackedRef.current) {
       emiTrackedRef.current = true;
@@ -447,6 +462,9 @@ export function PropertyDetailClient({
                 {[
                   { id: 'overview', label: 'Overview', icon: Building2 },
                   { id: 'floorplan', label: 'Floor Plan', icon: Layers },
+                  ...(locationAvailable
+                    ? [{ id: 'location', label: 'Location & Map', icon: MapPin }]
+                    : []),
                   { id: 'emi', label: 'EMI Calculator', icon: Calculator },
                   { id: 'compare', label: 'Compare', icon: GitCompare },
                 ].map((tab) => {
@@ -457,7 +475,9 @@ export function PropertyDetailClient({
                       key={tab.id}
                       type="button"
                       onClick={() =>
-                        handleTabSwitch(tab.id as 'overview' | 'floorplan' | 'emi' | 'compare')
+                        handleTabSwitch(
+                          tab.id as 'overview' | 'floorplan' | 'location' | 'emi' | 'compare',
+                        )
                       }
                       className={`inline-flex items-center gap-2 px-4.5 py-2.5 rounded-full text-[13.5px] font-semibold transition-colors cursor-pointer ${
                         isActive
@@ -514,6 +534,166 @@ export function PropertyDetailClient({
                         )}
                       </div>
                     </div>
+
+                    {/* Compact Location & Connectivity Preview inside Overview */}
+                    {locationAvailable && (
+                      <div className="mt-6 rounded-[24px] border border-[#E8E4DE] bg-white p-6 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <span className="text-[11.5px] font-semibold uppercase tracking-wider text-[#D96B27]">
+                              Location &amp; Connectivity
+                            </span>
+                            <p className="text-[16px] font-bold text-[#141311] mt-0.5 flex items-center gap-1.5">
+                              <MapPin className="w-4 h-4 text-[#D96B27]" />
+                              {property.location}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleTabSwitch('location')}
+                              className="rounded-full bg-[#141311] hover:bg-[#D96B27] px-4 py-2 text-[12.5px] font-semibold text-white transition-colors cursor-pointer"
+                            >
+                              Open Map Preview
+                            </button>
+                            <a
+                              href={googleMapsLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => {
+                                void trackPropertyEvent({
+                                  token: trackingToken,
+                                  propertyId: property.id,
+                                  eventType: 'directions_clicked',
+                                });
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E4DE] hover:border-[#141311] px-4 py-2 text-[12.5px] font-semibold text-[#141311] transition-colors"
+                            >
+                              Google Maps
+                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            </a>
+                          </div>
+                        </div>
+
+                        {landmarks.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {landmarks.slice(0, 4).map((lm) => {
+                              const meta = getLandmarkMeta(lm.category);
+                              return (
+                                <button
+                                  key={lm.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setActiveLandmarkId(lm.id);
+                                    handleTabSwitch('location');
+                                  }}
+                                  className="inline-flex items-center gap-2 rounded-full border border-[#E8E4DE] bg-[#FBF9F6] hover:border-[#D96B27] px-3.5 py-1.5 text-[12.5px] transition-colors cursor-pointer"
+                                >
+                                  <span style={{ color: meta.color }}>
+                                    <LandmarkIcon category={lm.category} className="w-3.5 h-3.5" />
+                                  </span>
+                                  <span className="font-semibold text-[#141311]">{lm.name}</span>
+                                  {lm.distance && (
+                                    <span className="text-[#78736D] tabular-nums">· {lm.distance}</span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === 'location' && (
+                  <div className="space-y-5">
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                      <div>
+                        <h2 className="text-[24px] font-bold tracking-[-0.02em] text-[#141311]">
+                          Location &amp; Nearby Landmarks
+                        </h2>
+                        <p className="text-[14px] text-[#78736D] mt-0.5">
+                          Hover any icon pin for details, or click a landmark card below to focus it on the map.
+                        </p>
+                      </div>
+                      <a
+                        href={googleMapsLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          void trackPropertyEvent({
+                            token: trackingToken,
+                            propertyId: property.id,
+                            eventType: 'directions_clicked',
+                          });
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#141311] hover:bg-[#D96B27] px-5 py-2.5 text-[13px] font-semibold text-white transition-colors"
+                      >
+                        Open in Google Maps
+                        <ArrowUpRight className="w-4 h-4" />
+                      </a>
+                    </div>
+
+                    <PropertyLocationMapLoader
+                      latitude={property.latitude}
+                      longitude={property.longitude}
+                      propertyTitle={property.title}
+                      landmarks={landmarks}
+                      activeLandmarkId={activeLandmarkId}
+                      onSelectLandmark={(id) => setActiveLandmarkId(id)}
+                    />
+
+                    {landmarks.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {landmarks.map((lm) => {
+                          const meta = getLandmarkMeta(lm.category);
+                          const isSelected = activeLandmarkId === lm.id;
+                          return (
+                            <button
+                              key={lm.id}
+                              type="button"
+                              onClick={() => setActiveLandmarkId(lm.id)}
+                              className={`text-left flex items-center gap-3.5 rounded-[20px] border p-4 transition-all cursor-pointer ${
+                                isSelected
+                                  ? 'border-[#D96B27] bg-[#FBF3EE] shadow-[0_10px_24px_-14px_rgba(217,107,39,0.45)]'
+                                  : 'border-[#E8E4DE] bg-white hover:border-[#141311]/30'
+                              }`}
+                            >
+                              <span
+                                style={{ backgroundColor: meta.bgTint, color: meta.color }}
+                                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center"
+                              >
+                                <LandmarkIcon category={lm.category} className="w-5 h-5" />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <span
+                                  style={{ color: meta.color }}
+                                  className="block text-[10.5px] font-semibold uppercase tracking-[0.1em]"
+                                >
+                                  {meta.label}
+                                </span>
+                                <span className="block text-[14.5px] font-bold text-[#141311] truncate">
+                                  {lm.name}
+                                </span>
+                              </div>
+                              <div className="text-right shrink-0 tabular-nums">
+                                {lm.distance && (
+                                  <span className="block text-[14px] font-bold text-[#141311]">
+                                    {lm.distance}
+                                  </span>
+                                )}
+                                {lm.travelTime && (
+                                  <span className="block text-[11.5px] text-[#78736D]">
+                                    {lm.travelTime}
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
 

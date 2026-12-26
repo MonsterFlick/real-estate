@@ -76,6 +76,16 @@ export async function POST(request: Request) {
         possession_status: String(body.possessionStatus || 'Ready to Move').trim(),
         listing_status: String(body.listingStatus || 'available').trim(),
         is_featured: Boolean(body.isFeatured),
+        latitude:
+          body.latitude !== undefined && body.latitude !== null && body.latitude !== ''
+            ? Number(body.latitude)
+            : null,
+        longitude:
+          body.longitude !== undefined && body.longitude !== null && body.longitude !== ''
+            ? Number(body.longitude)
+            : null,
+        google_maps_url: body.googleMapsUrl ? String(body.googleMapsUrl).trim() : null,
+        nearby_landmarks: Array.isArray(body.nearbyLandmarks) ? body.nearbyLandmarks : [],
         tag: String(body.tag || 'New Listing').trim(),
         description: String(body.description || '').trim(),
         architect: String(body.architect || 'Kanso Studio').trim(),
@@ -152,6 +162,24 @@ export async function PATCH(request: Request) {
       updates.listing_status = String(body.listingStatus).trim();
     }
     if (body.isFeatured !== undefined) updates.is_featured = Boolean(body.isFeatured);
+    if (body.latitude !== undefined) {
+      updates.latitude =
+        body.latitude !== null && body.latitude !== '' && Number.isFinite(Number(body.latitude))
+          ? Number(body.latitude)
+          : null;
+    }
+    if (body.longitude !== undefined) {
+      updates.longitude =
+        body.longitude !== null && body.longitude !== '' && Number.isFinite(Number(body.longitude))
+          ? Number(body.longitude)
+          : null;
+    }
+    if (body.googleMapsUrl !== undefined) {
+      updates.google_maps_url = body.googleMapsUrl ? String(body.googleMapsUrl).trim() : null;
+    }
+    if (body.nearbyLandmarks !== undefined && Array.isArray(body.nearbyLandmarks)) {
+      updates.nearby_landmarks = body.nearbyLandmarks;
+    }
     if (body.tag !== undefined) updates.tag = String(body.tag).trim();
     if (body.description !== undefined) updates.description = String(body.description).trim();
     if (body.architect !== undefined) updates.architect = String(body.architect).trim();
